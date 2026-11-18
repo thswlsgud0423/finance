@@ -72,25 +72,21 @@ long non-changers / short changers monthly portfolio alpha -0.01% (Newey-West t 
 
 ### Experiment: Tech vs Insurance & banks, 2009-2025 (`python lazy_prices_test.py --industries`)
 
-A filing counts as a "changer" when it changed **more than that company usually does** (vs its own earlier filings,
-at least 3 prior). Each quarter we sort the industry into changers and quiet filers and hold for 3 months.
-Equal-weighted, no trading costs or shorting fees. $1 invested at the start:
+**Question:** do companies that rewrite their reports more than usual do worse afterwards?
+Each quarter, split an industry into "rewriters" and "quiet" companies, hold 3 months. $1 at the start:
 
-| strategy | Tech (28 firms) | Insurance & banks (63 firms) |
+| | Tech | Insurance & banks |
 |---|---|---|
-| A: long quiet / short changers (paper's idea) | $0.13 (-11.9%/yr) | $0.82 (-1.3%/yr) |
-| B: long changers / short quiet | $5.73 (+11.5%/yr) | $1.05 (+0.3%/yr) |
-| long quiet only | $11.92 (+16.7%/yr) | $9.68 (+15.8%/yr) |
-| long changers only | $79.79 (+31.3%/yr) | $12.30 (+17.6%/yr) |
-| keep (industry average) | $33.12 (+24.3%/yr) | $11.54 (+17.1%/yr) |
-| luck test: A beat this share of 500 random sorts | 0% | 24% |
+| Buy only quiet companies | $11.92 | $9.68 |
+| Buy only rewriters | $79.79 | $12.30 |
+| Buy everything | $33.12 | $11.54 |
 
-- **Insurance & banks:** all lines are close to the industry average, and A is within random noise. No effect.
-- **Tech:** the opposite of the paper. Companies that rewrote their filings did better, not worse.
-- **Be careful with the tech result:** only 28 of today's winners (survivorship bias, e.g. NVDA), a tech boom period,
-  and the luck test only compares against random sorting, not against growth stocks rewriting more often.
+- **Insurance & banks:** all about the same. Rewriting made no difference.
+- **Tech:** rewriters did *better* - the opposite of the paper.
+- **Caution:** only 28 of today's tech winners (e.g. NVDA) during a tech boom, so don't trust this yet.
 
 Chart: `output/test_two_industries.png`.
+
 
 ### How to read this
 
