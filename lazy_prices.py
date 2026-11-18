@@ -1,11 +1,10 @@
 """
 Lazy Prices replication (Cohen, Malloy & Nguyen, NBER WP 25084, 2018).
 
-Idea: firms that *change* the language of their 10-K/10-Q a lot relative to last
-year's filing ("changers") underperform firms that barely change it
-("non-changers"). Investors are "lazy" and do not read the changes.
+Idea: firms that change the language of their 10-K/10-Q a lot relative to last year
+perform worse than firms that barely change it. Investors are "lazy" and do not read the changes.
 
-Pipeline (each step is a function you also rebuild in the notebook):
+Pipeline:
   1. ticker -> CIK, list of 10-K / 10-Q filings          (SEC EDGAR)
   2. download + clean each filing to a list of words
   3. similarity between a filing and the same-type filing a year earlier
@@ -17,22 +16,22 @@ Usage:
   set SEC_USER_AGENT=Your Name your@email      (PowerShell: $env:SEC_USER_AGENT="Your Name your@email")
   python lazy_prices.py --start 2005 --end 2024 --forms 10-K
   python lazy_prices.py --tickers AAPL MSFT XOM --groups 3
-
-Everything downloaded is cached in ./cache, so reruns are fast.
-Dependencies: numpy, pandas, requests, matplotlib.
 """
 from __future__ import annotations
 
 import argparse
+import gzip
 import html
-import io
 import json
 import math
 import os
+import pickle
 import re
+import threading
 import time
 import zipfile
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -42,8 +41,8 @@ import requests
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / "cache"
-SEC_UA = os.environ.get("SEC_USER_AGENT", "")  # you must set this, see docstring
-SEC_PAUSE = 0.15  # SEC allows <= 10 requests/second; stay well below
+SEC_UA = os.environ.get("SEC_USER_AGENT", "")
+SEC_PAUSE = 0.15
 
 DEFAULT_TICKERS = (
     "AAPL MSFT XOM JNJ JPM WMT PG KO PFE CVX INTC CSCO ORCL IBM MRK T VZ PEP "
@@ -52,10 +51,22 @@ DEFAULT_TICKERS = (
     "AXP USB WFC BAC C GS MS"
 ).split()
 
-
 # --------------------------------------------------------------------------- #
 # 1. EDGAR: tickers, filing lists, downloads
 # --------------------------------------------------------------------------- #
+_rate_lock = threading.Lock()
+_last_request = [0.0]
+
+
+def _throttle():
+    """Global rate limit shared by all threads: at most one SEC request per SEC_PAUSE seconds."""
+    with _rate_lock:
+        wait = SEC_PAUSE - (time.time() - _last_request[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last_request[0] = time.time()
+
+
 def _get(url: str, headers: dict | None = None, retries: int = 3) -> requests.Response:
     if headers is None and not SEC_UA:
         raise SystemExit("Set SEC_USER_AGENT first, e.g.  set SEC_USER_AGENT=Jane Doe jane@example.com\n"
@@ -78,7 +89,7 @@ def _cached_json(name: str, url: str):
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     path.parent.mkdir(parents=True, exist_ok=True)
-    time.sleep(SEC_PAUSE)
+    _throttle()
     data = _get(url).json()
     path.write_text(json.dumps(data), encoding="utf-8")
     return data
@@ -105,6 +116,49 @@ def list_filings(cik: int, forms=("10-K",), start_year=2000, end_year=2100) -> p
     return df[cols].sort_values("filing_date").reset_index(drop=True)
 
 
+def sic_of(cik: int) -> tuple[int, str]:
+    """(SIC industry code, its description) from the company's SEC submissions record."""
+    sub = _cached_json(f"sub_{cik}.json", f"https://data.sec.gov/submissions/CIK{cik:010d}.json")
+    return int(sub.get("sic") or 0), sub.get("sicDescription", "")
+
+
+# Broad sectors from SIC code ranges. Order matters: the first matching rule wins.
+SECTOR_RULES = [
+    ("Health care", [(3841, 3851), (8000, 8099), (5912, 5912), (5122, 5122), (6324, 6324)]),
+    ("Insurance", [(6300, 6499)]),
+    ("Banks & finance", [(6000, 6299), (6700, 6797), (6799, 6799)]),
+    ("Real estate", [(6500, 6599), (6798, 6798)]),
+    ("Pharma & biotech", [(2830, 2836), (8731, 8731)]),
+    ("Tech", [(3570, 3579), (3660, 3679), (3690, 3699), (7370, 7379), (3825, 3829)]),
+    ("Telecom & media", [(4800, 4899), (7800, 7999)]),
+    ("Energy", [(1300, 1399), (2900, 2999), (4610, 4619)]),
+    ("Utilities", [(4900, 4999)]),
+    ("Materials", [(1000, 1099), (1400, 1499), (2800, 2829), (2860, 2899), (3300, 3399)]),
+    ("Consumer", [(2000, 2199), (2300, 2399), (2840, 2844), (3021, 3021), (3711, 3716), (5000, 5999), (7000, 7099)]),
+    ("Industrials", [(1500, 1799), (3400, 3569), (3580, 3659), (3680, 3689), (3700, 3799), (3800, 3999),
+                     (4000, 4799), (7300, 7399)]),
+]
+
+
+# Hand fixes where the SIC code gives a misleading sector (3M's SIC is "surgical instruments", etc.)
+SECTOR_OVERRIDES = {
+    "MMM": "Industrials", "TMO": "Health care", "DHR": "Health care", "LRCX": "Tech",
+    "V": "Banks & finance", "MA": "Banks & finance", "SPGI": "Banks & finance", "MCO": "Banks & finance",
+    "FIS": "Tech", "ACN": "Tech", "PAYX": "Tech", "EBAY": "Consumer", "BKNG": "Consumer",
+    "KMB": "Consumer", "PPG": "Materials", "ECL": "Materials", "SHW": "Materials",
+    "PCAR": "Industrials", "CTAS": "Industrials", "KMI": "Energy", "WMB": "Energy", "WM": "Industrials",
+}
+
+
+def sector_of(sic: int, ticker: str = "") -> str:
+    if ticker in SECTOR_OVERRIDES:
+        return SECTOR_OVERRIDES[ticker]
+    for name, ranges in SECTOR_RULES:
+        if any(lo <= sic <= hi for lo, hi in ranges):
+            return name
+    return "Other"
+
+
 def filing_url(cik: int, accession: str, doc: str) -> str:
     return f"https://www.sec.gov/Archives/edgar/data/{cik}/{accession.replace('-', '')}/{doc}"
 
@@ -115,10 +169,28 @@ def download_filing(cik: int, accession: str, doc: str) -> str:
     if path.exists():
         return path.read_text(encoding="utf-8", errors="ignore")
     path.parent.mkdir(parents=True, exist_ok=True)
-    time.sleep(SEC_PAUSE)
+    _throttle()
     text = _get(filing_url(cik, accession, doc)).text
     path.write_text(text, encoding="utf-8")
     return text
+
+
+def filing_bag(cik: int, accession: str, doc: str, keep_raw: bool = False) -> Counter:
+    """Word counts of one filing. Cached (gzipped) on disk, so reruns are instant and the big
+    raw HTML file can be deleted after tokenizing (keep_raw=False) to save disk space."""
+    p = CACHE / "bags" / f"{cik}_{accession}.pkl.gz"
+    if p.exists():
+        with gzip.open(p, "rb") as f:
+            return pickle.load(f)
+    bag = Counter(tokenize(html_to_text(download_filing(cik, accession, doc))))
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_name(p.name + f".{threading.get_ident()}.tmp")
+    with gzip.open(tmp, "wb") as f:
+        pickle.dump(bag, f)
+    tmp.replace(p)
+    if not keep_raw:
+        (CACHE / "filings" / f"{cik}_{accession}.html").unlink(missing_ok=True)
+    return bag
 
 
 # --------------------------------------------------------------------------- #
@@ -229,9 +301,11 @@ def pair_with_prior(filings: pd.DataFrame, lo=300, hi=430) -> pd.DataFrame:
 
 
 def build_similarity_table(tickers, forms=("10-K",), start_year=2005, end_year=2024,
-                           verbose=True) -> pd.DataFrame:
+                           verbose=True, workers=4) -> pd.DataFrame:
+    """One row per (firm, filing) with its similarity to the filing a year earlier.
+    Memory-safe for hundreds of firms: word counts live on disk, never all in RAM at once."""
     cik_map = ticker_to_cik()
-    pairs, bags = [], {}
+    pairs = []
     for t in tickers:
         if t not in cik_map:
             print(f"  ! {t}: no CIK found, skipped")
@@ -255,27 +329,39 @@ def build_similarity_table(tickers, forms=("10-K",), start_year=2005, end_year=2
         raise RuntimeError("no filings found")
     pairs = pd.concat(pairs, ignore_index=True)
 
-    def bag(cik, acc, doc):
-        key = (cik, acc)
-        if key not in bags:
-            bags[key] = Counter(tokenize(html_to_text(download_filing(cik, acc, doc))))
-        return bags[key]
+    # every distinct filing we need (one filing is the 'current' one in a pair and the 'prior' one in the next)
+    docs = {}
+    for r in pairs.itertuples():
+        docs[(int(r.cik), r.accessionNumber)] = r.primaryDocument
+        docs[(int(r.cik), r.prev_accession)] = r.prev_doc
 
-    out, current_bags = [], []
-    for i, r in pairs.iterrows():
+    def words_of(key):
         try:
-            cur = bag(r.cik, r.accessionNumber, r.primaryDocument)
-            prev = bag(r.cik, r.prev_accession, r.prev_doc)
-        except Exception as e:
-            print(f"  ! download failed {r.ticker} {r.accessionNumber}: {e}")
-            continue
-        out.append((i, cur, prev))
-        if verbose and (len(out) % 25 == 0):
-            print(f"  processed {len(out)}/{len(pairs)} filings")
-    idf = idf_weights([c for _, c, _ in out] + [p for _, _, p in out])
+            return key, set(filing_bag(key[0], key[1], docs[key]))
+        except Exception as e:  # one bad filing should not kill a multi-hour run
+            return key, e
+
+    # pass 1: download + tokenize every filing once (parallel); count in how many filings each word occurs
+    df, failed = Counter(), set()
+    with ThreadPoolExecutor(workers) as ex:
+        for n_done, (key, res) in enumerate(ex.map(words_of, docs), 1):
+            if isinstance(res, Exception):
+                failed.add(key)
+                print(f"  ! filing {key} failed: {res}")
+            else:
+                df.update(res)
+            if verbose and n_done % 250 == 0:
+                print(f"  processed {n_done}/{len(docs)} filings", flush=True)
+    n_docs = len(docs) - len(failed)
+    idf = {w: math.log(n_docs / c) + 1.0 for w, c in df.items()}  # same formula as idf_weights()
+
+    # pass 2: the four similarity measures for each pair, reading the cached word counts back
     recs = []
-    for i, cur, prev in out:
-        r = pairs.loc[i]
+    for r in pairs.itertuples():
+        k1, k2 = (int(r.cik), r.accessionNumber), (int(r.cik), r.prev_accession)
+        if k1 in failed or k2 in failed:
+            continue
+        cur, prev = filing_bag(*k1, docs[k1]), filing_bag(*k2, docs[k2])
         recs.append({"ticker": r.ticker, "form": r.form, "filing_date": r.filing_date,
                      "n_words": sum(cur.values()),
                      "cosine_tf": cosine_tf(cur, prev),
@@ -310,11 +396,16 @@ def monthly_returns(tickers) -> pd.DataFrame:
     """Month x ticker table of total returns (from dividend-adjusted closes)."""
     cols = {}
     for t in tickers:
-        try:
-            m = daily_adjclose(t).resample("ME").last()
-            cols[t] = m.pct_change()
-        except Exception as e:
-            print(f"  ! prices for {t}: {e}")
+        for attempt in range(3):  # Yahoo sometimes fails once (DNS, rate limit): retry
+            try:
+                m = daily_adjclose(t).resample("ME").last()
+                cols[t] = m.pct_change()
+                break
+            except Exception as e:
+                if attempt == 2:
+                    print(f"  ! prices for {t}: {e}")
+                else:
+                    time.sleep(3)
     df = pd.DataFrame(cols)
     df.index = df.index.to_period("M")
     return df
@@ -391,6 +482,78 @@ def ols(y: pd.Series, X: pd.DataFrame):
     cov = (resid @ resid / dof) * np.linalg.inv(A.T @ A)
     names = ["alpha"] + list(X.columns)
     return pd.Series(beta, names), pd.Series(beta / np.sqrt(np.diag(cov)), names)
+
+
+def ols_cluster(df: pd.DataFrame, ycol: str, xcols: list[str], cluster_cols: list[str]):
+    """OLS with intercept and CLUSTER-ROBUST standard errors.
+    Filings of the same firm (or the same month) are not independent, so classical standard errors
+    are too small. Pass one cluster column (e.g. ['ticker']) or two for two-way clustering
+    (e.g. ['ticker', 'month'], Cameron-Gelbach-Miller). Returns (coefs, std_errs, tstats) as Series."""
+    d = df[[ycol, *xcols, *cluster_cols]].dropna()
+    Y = d[ycol].to_numpy(float)
+    A = np.column_stack([np.ones(len(d)), d[list(xcols)].to_numpy(float)])
+    n, k = A.shape
+    beta, *_ = np.linalg.lstsq(A, Y, rcond=None)
+    scores = A * (Y - A @ beta)[:, None]          # each row: x_i * residual_i
+    bread = np.linalg.inv(A.T @ A)
+
+    def cov(codes):
+        S = pd.DataFrame(scores).groupby(np.asarray(codes)).sum().to_numpy()  # sum scores inside each cluster
+        g = S.shape[0]
+        return (g / (g - 1)) * ((n - 1) / (n - k)) * bread @ (S.T @ S) @ bread
+
+    if len(cluster_cols) == 1:
+        V = cov(d[cluster_cols[0]].to_numpy())
+    elif len(cluster_cols) == 2:
+        a, b = (d[c].astype(str).to_numpy() for c in cluster_cols)
+        V = cov(a) + cov(b) - cov(np.char.add(np.char.add(a, "|"), b))
+    else:
+        raise ValueError("give one or two cluster columns")
+    se = np.sqrt(np.where(np.diag(V) > 0, np.diag(V), np.nan))
+    names = ["alpha"] + list(xcols)
+    return pd.Series(beta, names), pd.Series(se, names), pd.Series(beta / se, names)
+
+
+def ols_hac(y: pd.Series, X: pd.DataFrame, lags: int = 6):
+    """OLS with intercept and Newey-West (HAC) standard errors for a monthly time series
+    (month-to-month returns of overlapping portfolios are correlated). Returns (coefs, tstats)."""
+    d = pd.concat([y, X], axis=1).dropna()
+    Y = d.iloc[:, 0].to_numpy(float)
+    A = np.column_stack([np.ones(len(d)), d.iloc[:, 1:].to_numpy(float)])
+    n, k = A.shape
+    beta, *_ = np.linalg.lstsq(A, Y, rcond=None)
+    u = A * (Y - A @ beta)[:, None]
+    M = u.T @ u
+    for l in range(1, lags + 1):
+        G = u[l:].T @ u[:-l]
+        M += (1 - l / (lags + 1)) * (G + G.T)
+    bread = np.linalg.inv(A.T @ A)
+    V = (n / (n - k)) * bread @ M @ bread
+    names = ["alpha"] + list(X.columns)
+    return pd.Series(beta, names), pd.Series(beta / np.sqrt(np.diag(V)), names)
+
+
+# 200 large, long-lived US companies (today's names -> survivorship bias, see README).
+# Tickers with no EDGAR CIK or filings are skipped and reported by build_similarity_table.
+UNIVERSE_200 = (
+    "AAPL MSFT AMZN GOOGL META NVDA JNJ JPM V MA PG UNH HD XOM CVX KO PEP WMT COST MRK "
+    "PFE ABBV LLY TMO ABT DHR BMY AMGN GILD MDT SYK ISRG ZTS CI ELV CVS MCK CAH BDX BSX "
+    "DIS NFLX CMCSA T VZ TMUS CHTR NKE SBUX MCD YUM LOW TGT TJX ROST DG KR SYY GIS KHC "
+    "MDLZ CL KMB CLX HSY MO PM STZ ADM GE HON MMM CAT DE BA LMT RTX NOC GD UPS FDX UNP "
+    "CSX NSC DAL LUV EMR ETN ITW PH CMI PCAR WM ORCL IBM INTC CSCO QCOM TXN AVGO AMD ADBE "
+    "CRM INTU ACN ADP PAYX FIS MU AMAT LRCX ADI HPQ BAC WFC C GS MS AXP USB PNC TFC SCHW "
+    "BLK SPGI MCO CME ICE AIG MET PRU ALL TRV CB PGR AFL BK STT COF MMC AON COP SLB EOG "
+    "OXY PSX VLO MPC HAL KMI WMB NEE DUK SO D AEP EXC SRE XEL ED PEG WEC LIN APD SHW ECL "
+    "DD DOW NEM FCX NUE PPG AMT PLD CCI SPG PSA O GM F BKNG MAR EBAY HCA BIIB VRTX REGN "
+    "LHX CTAS GWW ORLY AZO EL MNST DHI LEN WBA WDC STX KLAC"
+).split()
+
+
+# ~45 US insurers (life, P&C, brokers, reinsurers, title). Some may lack filings and are skipped.
+UNIVERSE_INSURANCE = (
+    "AIG MET PRU ALL TRV CB PGR AFL AON AJG BRO WRB CINF L HIG LNC GL UNM PFG AIZ ERIE RNR EG "
+    "ACGL MKL CNA AFG ORI THG KMPR RLI SIGI PRI EQH VOYA FNF FAF WTM AXS GNW BHF AMSF HMN KNSL SKWD"
+).split()
 
 
 # --------------------------------------------------------------------------- #
