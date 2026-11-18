@@ -88,6 +88,32 @@ Each quarter, split an industry into "rewriters" and "quiet" companies, hold 3 m
 Chart: `output/test_two_industries.png`.
 
 
+### Robustness checks (`python lazy_prices_test.py --robust` for tech, add `--fin` for insurance & banks)
+
+Does the tech result survive tougher tests? "Gap" = rewriters minus quiet, % per year (the paper predicts negative).
+"Alpha t" = is the gap still there after removing market, size, value and momentum effects? (above 2 = reliable)
+
+| Test | Firms | Rewriters | Quiet | Gap/yr | Alpha t |
+|---|---|---|---|---|---|
+| **Tech**, original list | 28 | 31.1% | 18.1% | +13.0% | 4.1 |
+| Tech, wider list | 105 | 26.0% | 20.7% | +5.3% | 3.1 |
+| Tech wider, 2009-2016 | 105 | 27.1% | 24.3% | +2.7% | 1.3 |
+| Tech wider, 2017-2025 | 105 | 25.1% | 17.4% | +7.7% | 2.6 |
+| Tech wider, without top-5 winners | 100 | 24.7% | 20.8% | +3.9% | 2.4 |
+| **Insurance & banks** | 63 | 17.5% | 15.9% | +1.7% | 1.1 |
+| Insurance & banks, 2009-2016 | 63 | 17.6% | 19.9% | -2.4% | -0.2 |
+| Insurance & banks, 2017-2025 | 63 | 17.5% | 12.3% | +5.2% | 2.4 |
+| Insurance & banks, without top-5 winners | 58 | 17.3% | 16.0% | +1.3% | 0.9 |
+
+- **Tech:** rewriters beat quiet companies in every row, but the gap shrinks from +13% (28 firms) to about +4-5%
+  with a wider list. It is not just growth/momentum stocks and not just a few stars. Weaker in 2009-2016.
+- **Insurance & banks:** no reliable effect, and the two time halves disagree (negative, then positive).
+- **Neither industry shows what the paper predicted** (rewriters doing worse).
+- **Not solved:** survivorship bias (today's survivors only, delisted firms are missing). A few tickers
+  (ANSS, EA, JNPR, NCR, QRVO) had no SEC filings under their current name and were skipped.
+
+Results are saved to `output/robust_tech.csv` and `output/robust_fin.csv`.
+
 ### How to read this
 
 - In large US firms, 2016-2024, how much a filing changed told us nothing reliable about later returns.
@@ -125,6 +151,7 @@ python lazy_prices_test.py --small     # same on 20 stocks (quick)
 python lazy_prices_test.py --no-show   # save charts only
 python lazy_prices_test.py --offline   # no network
 python lazy_prices_test.py --industries  # Tech vs Insurance & banks, 2008-2024
+python lazy_prices_test.py --robust      # tougher checks on tech (add --fin for insurance & banks)
 ```
 
 The first full run downloads ~8,000 filings (SEC rate limit + HTML parsing: 30-90 minutes).

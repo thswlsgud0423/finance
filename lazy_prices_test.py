@@ -528,10 +528,76 @@ def industry_figure(results):
     print(f"  saved {OUT / 'test_two_industries.png'}")
 
 
+# --------------------------------------------------------------------------- #
+# Robustness checks on the tech result (--robust)
+# 1 wider universe, 2 two time halves, 3 growth/momentum factors, 4 drop the biggest winners
+# --------------------------------------------------------------------------- #
+def robust_row(label, f, rets, fac, tick, period=None):
+    months, act = active_sets(f, rets, hold=3, min_stocks=max(6, int(0.3 * f.ticker.nunique())))
+    qc, qq = run_groups(f["score"].to_numpy(), act)
+    keep_ok = [t for t in tick if t in rets.columns]
+    keep = rets.loc[months, keep_ok].mean(axis=1).to_numpy()
+    m = pd.Series(months)
+    mask = np.ones(len(m), bool) if period is None else ((m.dt.year >= period[0]) & (m.dt.year <= period[1])).to_numpy()
+    qc, qq, keep, mm = qc[mask], qq[mask], keep[mask], pd.PeriodIndex(m[mask])
+    if len(mm) < 24:
+        return None
+    gap = pd.Series(qc - qq, index=mm)                       # rewriters minus quiet, per month
+    X = fac.reindex(mm)[["Mkt-RF", "SMB", "HML", "MOM"]]
+    beta, t = lp.ols_hac(gap, X)
+    n = len(mm)
+    return {"test": label, "firms": f.ticker.nunique(), "months": n,
+            "rewriters_%yr": per_year(growth(qc)[-1], n), "quiet_%yr": per_year(growth(qq)[-1], n),
+            "all_%yr": per_year(growth(keep)[-1], n),
+            "gap_%yr": per_year(growth(qc)[-1], n) - per_year(growth(qq)[-1], n),
+            "alpha_%mo": beta["alpha"] * 100, "alpha_t": t["alpha"], "MOM_t": t["MOM"]}
+
+
+def robust_test():
+    if not lp.SEC_UA:
+        ua = input("The SEC requires a contact email in every request. Enter yours: ").strip()
+        if not ua:
+            print("SKIP: no email given")
+            return False
+        lp.SEC_UA = ua
+    fin = "--fin" in sys.argv                     # --fin: same checks on Insurance & banks
+    orig = industry_universes()["Insurance & banks" if fin else "Tech"]
+    wide = sorted(orig if fin else set(orig) | set(lp.UNIVERSE_TECH))
+    print(f"\nTech check: {len(orig)} original firms, {len(wide)} in the wider list, {START}-{END}.")
+    print("Downloading filings that are not cached yet (the new firms take a while the first time)...\n", flush=True)
+    sims = lp.build_similarity_table(wide, FORMS, START, END, verbose=False)
+    print("Downloading prices and factors...", flush=True)
+    rets = lp.monthly_returns(sorted(sims.ticker.unique()))
+    fac = lp.french_factors()
+    have = set(sims.ticker.unique())
+    print(f"Wider list: {len(have)} firms had filings; {len(set(rets.columns))} had prices.\n")
+
+    total = (1 + rets.fillna(0)).prod()
+    top5 = list(total.sort_values(ascending=False).index[:5])
+    rows = []
+    for name, tick, drop in [("Insurance & banks" if fin else "Original 28", orig, [])] + ([] if fin else [("Wider list", wide, [])]) + [
+                            (f"{'Insurance & banks' if fin else 'Wider'}, without top-5 winners ({' '.join(top5)})", wide, top5)]:
+        tick = [t for t in tick if t not in drop]
+        f = add_own_history_score(sims[sims.ticker.isin(tick)])
+        for label, per in [("all years", None), ("2009-2016", (2009, 2016)), ("2017-2025", (2017, 2025))]:
+            r = robust_row(f"{name} | {label}", f, rets, fac, tick, per)
+            if r:
+                rows.append(r)
+    df = pd.DataFrame(rows)
+    pd.set_option("display.width", 250); pd.set_option("display.max_colwidth", 70)
+    print(df.round(2).to_string(index=False))
+    OUT.mkdir(exist_ok=True)
+    df.to_csv(OUT / ("robust_fin.csv" if fin else "robust_tech.csv"), index=False)
+    print("\ngap_%yr = rewriters minus quiet, per year (paper says negative). alpha = same gap after removing "
+          "market/size/value/momentum (|t| > 2 = reliable).")
+    return True
+
+
+
 if __name__ == "__main__":
     ok = offline_tests()
     if "--offline" not in sys.argv:
-        ok &= industries_test() if "--industries" in sys.argv else live_test()
+        ok &= robust_test() if "--robust" in sys.argv else industries_test() if "--industries" in sys.argv else live_test()
         if "--no-show" not in sys.argv:
             print("\nShowing the dashboard (close the window to finish)...")
             plt.show()
