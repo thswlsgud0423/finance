@@ -1,12 +1,40 @@
-# Lazy Prices
+# Finance projects
 
-A replication of Cohen, Malloy & Nguyen (2018), *Lazy Prices* (NBER 25084), run on today's large US companies.
+| Phase | Folder | Question | Status |
+|---|---|---|---|
+| 1 | `lazy_prices/` | Do companies that rewrite their filings earn worse returns afterwards? | done (below) |
+| 2 | `news/` | How do recent good or bad news really affect stock prices? | backbone only, see `news/README.md` |
 
-**Idea:** companies mostly copy-paste their 10-K / 10-Q from year to year. A filing that
-*changes a lot* carries news that lazy investors miss, and the paper finds those
-"changers" earn lower future returns than "non-changers".
+# Phase 1: Lazy Prices
 
-**Question we ask:** do changers really earn worse returns afterwards, and how big is the effect?
+## Paper review
+
+Cohen, Malloy & Nguyen (2018), *Lazy Prices*, NBER 25084. Sample: US firms, 1995-2014.
+
+| | |
+|---|---|
+| **Idea** | Firms copy-paste their 10-K / 10-Q year to year. When a firm changes its report, that is a signal about future operations, and investors react to it slowly. |
+| **Method** | Measure how much each filing differs from last year's. Buy "non-changers", short "changers", hold 3 months. |
+| **Main result** | The long-short portfolio earns up to 188 bp a month (over 22% a year) in alpha. 188 bp is for the Risk Factors section; the whole filing gives about 18-58 bp. |
+| **Sections** | Changes in MD&A wording predict returns, and Risk Factors changes are even more informative. |
+| **Tone** | 86% of the changes are negative in tone. The 14% positive ones predict positive returns. |
+| **Robustness** | The paper says firm size, time period, industry and firm events do not explain it. |
+| **Catch** | The reaction is slow: gaps build over 6-18 months. Prices do move on document changes, but with a lag. |
+
+## Our hypothesis and result
+
+**Hypothesis:** changers earn worse returns than non-changers in the following months (the paper's claim), also on today's
+large US firms and especially in tech, where reports should change more.
+
+| Test | Data | Result | Matches paper? |
+|---|---|---|---|
+| Whole sample, 3-36 months | 195 firms, 2016-2024 | Changers slightly ahead, not reliable (3 months: -0.4 pp, t = -0.8) | No effect |
+| Tech, vs the firm's own history | 105 firms, 2009-2025 | Rewriters ahead by +5.3% a year (alpha t = 3.1), mostly in the first 6-9 months | Opposite |
+| Insurance & banks | 63 firms, 2009-2025 | +1.7% a year (t = 1.1), halves disagree | No effect |
+| 18-month horizon | tech, insurance & banks | No build-up over 6-18 months; tech gap gone after about 9 months | No |
+
+**Verdict: not supported.** We found no sign that changers do worse. This does not prove the paper wrong: we used only today's
+large survivors, far fewer stocks, and a cruder word-count measure. Details and caveats are below.
 
 ## How it works
 
@@ -34,8 +62,6 @@ A replication of Cohen, Malloy & Nguyen (2018), *Lazy Prices* (NBER 25084), run 
 The paper predicts a *positive* gap. We see a negative one at every horizon (changers slightly ahead), but it is not
 reliable. Other tests: regression slope of later excess return on change -0.001 pp per 1% (t = -0.05);
 long non-changers / short changers monthly portfolio alpha -0.01% (Newey-West t = -0.06).
-
-![summary](output/test_summary.png)
 
 ### Do industries differ? (SIC sectors, avg change per filing)
 
@@ -84,8 +110,6 @@ Each quarter, split an industry into "rewriters" and "quiet" companies, hold 3 m
 - **Insurance & banks:** all about the same. Rewriting made no difference.
 - **Tech:** rewriters did *better* - the opposite of the paper.
 - **Caution:** only 28 of today's tech winners (e.g. NVDA) during a tech boom, so don't trust this yet.
-
-Chart: `output/test_two_industries.png`.
 
 
 ### Robustness checks (`python lazy_prices_test.py --robust` for tech, add `--fin` for insurance & banks)
@@ -172,7 +196,7 @@ python lazy_prices_test.py --robust      # tougher checks on tech (add --fin for
 
 The first full run downloads ~8,000 filings (SEC rate limit + HTML parsing: 30-90 minutes).
 Word counts are cached in `cache/bags/`, so reruns take minutes.
-Outputs (in `output/`): `test_summary.png`, `test_two_industries.png` (with `--industries`), and CSVs.
+Outputs go to `output/` (charts and CSVs).
 
 ## Ideas to extend
 

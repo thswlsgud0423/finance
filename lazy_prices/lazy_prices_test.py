@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import lazy_prices as lp
+import lazy_prices.lazy_prices as lp
 
 INS = "--insurance" in sys.argv
 TAG = "_insurance" if INS else ""          # output file suffix, so runs don't overwrite each other
