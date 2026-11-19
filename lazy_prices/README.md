@@ -13,12 +13,19 @@ filing that changed more than that company usually does. Equal-weighted, 3-month
 
 ## How we did it
 
-1. ticker -> CIK, list of 10-K / 10-Q filings (SEC EDGAR)
-2. download + clean each filing to a list of words
-3. similarity between a filing and the same-type filing a year earlier
-4. monthly stock returns (Yahoo) + Fama-French factors (Ken French)
-5. sort into similarity quintiles, hold 3 months, long Q5 / short Q1
-6. regress the long-short return on FF3 + momentum -> alpha
+1. **Filings:** ticker -> CIK (SEC's `company_tickers.json`) -> list of every 10-K and 10-Q from SEC EDGAR.
+2. **Clean:** download each filing, strip the HTML, keep lowercase letters only (numbers and filler words like "the" are
+   dropped, so a new revenue figure doesn't count as a language change). Save only the word counts to `cache/`.
+3. **Change:** pair each filing with the same form filed 300-430 days earlier. Similarity = cosine of the two word-count
+   vectors, with rare words weighted more (tf-idf). `change = (1 - similarity) x 100`. The average filing is 4.8% different.
+   In the industry tests: change divided by that company's own average change (needs 3 earlier filings), so 2.0 means
+   "changed twice as much as usual".
+4. **Returns:** monthly stock returns from Yahoo (adjusted close) and the Fama-French factors plus momentum from Ken French's site.
+5. **Portfolios:** each month, the filings released 1-3 months ago are "in play". Sort them into groups by change
+   (5 groups in the whole sample, 3 in the industry tests), equal-weight each group, long Q5 (quiet) / short Q1 (changers).
+6. **Test:** regress the monthly long-short return on market, size, value and momentum. The intercept is alpha, with
+   Newey-West standard errors. For individual filings we cluster standard errors by firm. |t| above 2 counts as reliable.
+   Extra checks: shuffled scores (500 random sorts), time halves, dropping the top-5 winners, 18-month horizon.
 
 | Test | Data | Gap: rewriters minus quiet | Paper says |
 |---|---|---|---|
