@@ -601,7 +601,7 @@ def robust_test():
     pd.set_option("display.width", 250); pd.set_option("display.max_colwidth", 70)
     print(df.round(2).to_string(index=False))
     OUT.mkdir(exist_ok=True)
-    df.to_csv(OUT / ("robust_fin.csv" if fin else "robust_tech.csv"), index=False)
+    df.to_csv(OUT / ("robust_fin" if fin else "robust_tech") + ".csv", index=False)
     print("\ngap_%yr = rewriters minus quiet, per year (paper says negative). alpha = same gap after removing "
           "market/size/value/momentum (|t| > 2 = reliable).")
     return True

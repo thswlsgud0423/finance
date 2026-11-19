@@ -26,12 +26,12 @@ filing that changed more than that company usually does. Equal-weighted, 3-month
 
 | Test | Data | Gap: rewriters minus quiet | We expected |
 |---|---|---|---|
-| Whole sample | 195 firms, 2016-24 | -0.4 pp over 3 months (t = -0.8) | negative (paper) |
-| Tech | 105 firms, 2009-25 | **+5.3% a year** (alpha t = 3.1), gone after about 9 months | not negative (H1) |
-| Insurance & banks | 63 firms, 2009-25 | +1.7% a year (t = 1.1), time halves disagree | negative (H2) |
+| Whole sample | 195 firms, 2016-24 | -0.3 pp over 3 months (t = -0.5) | negative (paper) |
+| Tech | 105 firms, 2009-25 | **+4.8% a year** (alpha t = 2.9), gone after about 9 months | not negative (H1) |
+| Insurance & banks | 63 firms, 2009-25 | +1.6% a year (t = 1.0), time halves disagree | negative (H2) |
 
-**Verdict: H1 supported, H2 not supported.** In tech, rewriters did not underperform; they did modestly better (+5.3% a year,
-mostly in the first 6-9 months). In insurance & banks we found no reliable negative reaction. The paper's own prediction
+**Verdict: H1 supported, H2 not supported.** In tech, rewriters did not underperform; they did modestly better (+4.8% a year,
+mostly in the first 6 months). In insurance & banks we found no reliable negative reaction. The paper's own prediction
 (changers do worse) was not reproduced in any group. This does not prove the paper wrong. Caveats: today's survivors only
 (survivorship bias), fewer and larger stocks, cruder word-count measure, many tests run.
 

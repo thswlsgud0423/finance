@@ -82,7 +82,7 @@ def _get(url: str, headers: dict | None = None, retries: int = 3) -> requests.Re
         time.sleep(1 + 2 * i)
     raise last
 
-
+# downloads a JSON file from a URL and saves it in the cache
 def _cached_json(name: str, url: str):
     path = CACHE / name
     if path.exists():
@@ -180,7 +180,7 @@ def filing_bag(cik: int, accession: str, doc: str, keep_raw: bool = False) -> Co
     p = CACHE / "bags" / f"{cik}_{accession}.pkl.gz"
     if p.exists():
         with gzip.open(p, "rb") as f:
-            return pickle.load(f)
+            return _drop_extra(pickle.load(f))
     bag = Counter(tokenize(html_to_text(download_filing(cik, accession, doc))))
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + f".{threading.get_ident()}.tmp")
@@ -189,7 +189,13 @@ def filing_bag(cik: int, accession: str, doc: str, keep_raw: bool = False) -> Co
     tmp.replace(p)
     if not keep_raw:
         (CACHE / "filings" / f"{cik}_{accession}.html").unlink(missing_ok=True)
-    return bag
+    return _drop_extra(bag)
+
+
+
+def _drop_extra(bag: Counter) -> Counter:
+    """Word counts cached earlier were made with a shorter stopword list: drop the rest of STOPWORDS when reading them."""
+    return Counter({w: c for w, c in bag.items() if w not in STOPWORDS})
 
 
 # --------------------------------------------------------------------------- #
@@ -234,12 +240,12 @@ so some such than that the their them then there these they this those through t
 under until up upon very was we were what when where which while who whom why will with
 would you your
 """.split())
+# Longer list (~1,000 English words) from https://countwordsfree.com/stopwords, saved in stopwords_long.txt
+STOPWORDS = STOPWORDS | frozenset((Path(__file__).parent / "stopwords_long.txt").read_text(encoding="utf-8").split())
 
 
 def tokenize(text: str, drop_stopwords: bool = True) -> list[str]:
-    """Lowercase alphabetic words only. Numbers and punctuation are dropped,
-    so a changed revenue figure does not count as a language change.
-    Common filler words (the, and, of ...) are removed unless drop_stopwords=False."""
+    """Lowercase alphabetic words only. Numbers and punctuation are dropped. Stopwords are dropped by default."""
     words = _WORD.findall(text.lower())
     return [w for w in words if w not in STOPWORDS] if drop_stopwords else words
 
@@ -263,7 +269,7 @@ def idf_weights(docs: list[Counter]) -> dict[str, float]:
 def cosine_tfidf(a: Counter, b: Counter, idf: dict[str, float]) -> float:
     wa = {w: c * idf.get(w, 1.0) for w, c in a.items()}
     wb = {w: c * idf.get(w, 1.0) for w, c in b.items()}
-    return cosine_tf(Counter(wa), Counter(wb))  # Counter just used as a dict here
+    return cosine_tf(Counter(wa), Counter(wb))
 
 
 def jaccard(a: Counter, b: Counter) -> float:

@@ -20,7 +20,7 @@ filing that changed more than that company usually does. Equal-weighted, 3-month
 ## How we did it
 
 1. **Filings:** ticker -> CIK (SEC's `company_tickers.json`) -> list of every 10-K and 10-Q from SEC EDGAR.
-2. **Clean:** download each filing, strip the HTML, keep lowercase letters only (numbers and filler words like "the" are
+2. **Clean:** download each filing, strip the HTML, keep lowercase letters only (numbers and about 1,000 filler words like "the" are
    dropped, so a new revenue figure doesn't count as a language change). Save only the word counts to `cache/`.
 3. **Change:** pair each filing with the same form filed 300-430 days earlier. Similarity = cosine of the two word-count
    vectors, with rare words weighted more (tf-idf). `change = (1 - similarity) x 100`. The average filing is 4.8% different.
@@ -35,12 +35,12 @@ filing that changed more than that company usually does. Equal-weighted, 3-month
 
 | Test | Data | Gap: rewriters minus quiet | We expected |
 |---|---|---|---|
-| Whole sample | 195 firms, 2016-24 | -0.4 pp over 3 months (t = -0.8) | negative (paper) |
-| Tech | 105 firms, 2009-25 | **+5.3% a year** (alpha t = 3.1), gone after about 9 months | not negative (H1) |
-| Insurance & banks | 63 firms, 2009-25 | +1.7% a year (t = 1.1), time halves disagree | negative (H2) |
+| Whole sample | 195 firms, 2016-24 | -0.3 pp over 3 months (t = -0.5) | negative (paper) |
+| Tech | 105 firms, 2009-25 | **+4.8% a year** (alpha t = 2.9), gone after about 9 months | not negative (H1) |
+| Insurance & banks | 63 firms, 2009-25 | +1.6% a year (t = 1.0), time halves disagree | negative (H2) |
 
-**Verdict: H1 supported, H2 not supported.** In tech, rewriters did not underperform; they did modestly better (+5.3% a year,
-mostly in the first 6-9 months). In insurance & banks we found no reliable negative reaction. The paper's own prediction
+**Verdict: H1 supported, H2 not supported.** In tech, rewriters did not underperform; they did modestly better (+4.8% a year,
+mostly in the first 6 months). In insurance & banks we found no reliable negative reaction. The paper's own prediction
 (changers do worse) was not reproduced in any group. This does not prove the paper wrong. Caveats: today's survivors only
 (survivorship bias), fewer and larger stocks, cruder word-count measure, many tests run.
 
@@ -58,3 +58,9 @@ python -m lazy_prices.lazy_prices_test --robust       # wider tech list, halves,
 
 First full run downloads thousands of filings (30-90 minutes); word counts are cached in `lazy_prices/cache/`.
 Code: `lazy_prices.py` (pipeline, regressions) and `lazy_prices_test.py` (checks and analysis).
+
+## References
+
+- Cohen, L., Malloy, C., & Nguyen, Q. (2018). *Lazy Prices*. NBER Working Paper 25084.
+- Stopword list: <https://countwordsfree.com/stopwords> (saved as `stopwords_long.txt`). A shorter list gave almost the same results.
+- Data: SEC EDGAR (filings), Yahoo Finance (prices), Kenneth French data library (factors).
