@@ -11,6 +11,15 @@
 **Method:** change = 1 - cosine similarity (tf-idf) between a filing and last year's. In the industry tests a "changer" is a
 filing that changed more than that company usually does. Equal-weighted, 3-month holds, no trading costs.
 
+## How we did it
+
+1. ticker -> CIK, list of 10-K / 10-Q filings (SEC EDGAR)
+2. download + clean each filing to a list of words
+3. similarity between a filing and the same-type filing a year earlier
+4. monthly stock returns (Yahoo) + Fama-French factors (Ken French)
+5. sort into similarity quintiles, hold 3 months, long Q5 / short Q1
+6. regress the long-short return on FF3 + momentum -> alpha
+
 | Test | Data | Gap: rewriters minus quiet | Paper says |
 |---|---|---|---|
 | Whole sample | 195 firms, 2016-24 | -0.4 pp over 3 months (t = -0.8) | negative |
