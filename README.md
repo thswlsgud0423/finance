@@ -114,6 +114,22 @@ Does the tech result survive tougher tests? "Gap" = rewriters minus quiet, % per
 
 Results are saved to `output/robust_tech.csv` and `output/robust_fin.csv`.
 
+### Over 18 months (`--robust --horizon`, add `--fin` for insurance & banks)
+
+Gap = rewriters minus quiet, % per year, in each 3-month window after the filing. "vs avg" = rewriters minus the industry average.
+
+| After filing | Tech gap | Tech vs avg | Ins. & banks gap | Ins. & banks vs avg |
+|---|---|---|---|---|
+| 1-3 months | +5.3 | +2.2 | +1.7 | +0.4 |
+| 4-6 | +6.8 | +4.2 | +2.8 | +0.7 |
+| 7-9 | +3.5 | +2.2 | +0.7 | -0.2 |
+| 10-12 | +0.6 | -0.7 | +1.5 | +0.8 |
+| 13-15 | -0.3 | -0.4 | +1.1 | +0.8 |
+| 16-18 | -0.2 | -1.1 | +0.8 | +0.6 |
+
+Tech: rewriters lead for about 6-9 months, then the gap is gone (no reversal). Insurance & banks: small gaps, mostly not
+reliable. The paper's "gap builds over 6-18 months" does not show up in either.
+
 ### How to read this
 
 - In large US firms, 2016-2024, how much a filing changed told us nothing reliable about later returns.

@@ -398,14 +398,14 @@ def add_own_history_score(sims):
     return f.reset_index(drop=True)
 
 
-def active_sets(f, rets, hold=3, min_stocks=6):
+def active_sets(f, rets, hold=3, min_stocks=6, skip=0):
     """For each month: the filings whose stock is 'in play' = its latest filing was released 1..hold months ago.
     (Which stocks are in play never depends on the scores, so we compute it once.)"""
     fm = (f.filing_date.dt.year * 12 + f.filing_date.dt.month).to_numpy()
     months, act = [], []
     for per in rets.index:
         m = per.year * 12 + per.month
-        sub = f.iloc[np.where((fm >= m - hold) & (fm <= m - 1))[0]]
+        sub = f.iloc[np.where((fm >= m - skip - hold) & (fm <= m - 1 - skip))[0]]
         if sub.empty:
             continue
         sub = sub.sort_values("filing_date").drop_duplicates("ticker", keep="last")
@@ -532,8 +532,8 @@ def industry_figure(results):
 # Robustness checks on the tech result (--robust)
 # 1 wider universe, 2 two time halves, 3 growth/momentum factors, 4 drop the biggest winners
 # --------------------------------------------------------------------------- #
-def robust_row(label, f, rets, fac, tick, period=None):
-    months, act = active_sets(f, rets, hold=3, min_stocks=max(6, int(0.3 * f.ticker.nunique())))
+def robust_row(label, f, rets, fac, tick, period=None, skip=0):
+    months, act = active_sets(f, rets, hold=3, min_stocks=max(6, int(0.3 * f.ticker.nunique())), skip=skip)
     qc, qq = run_groups(f["score"].to_numpy(), act)
     keep_ok = [t for t in tick if t in rets.columns]
     keep = rets.loc[months, keep_ok].mean(axis=1).to_numpy()
@@ -571,6 +571,20 @@ def robust_test():
     fac = lp.french_factors()
     have = set(sims.ticker.unique())
     print(f"Wider list: {len(have)} firms had filings; {len(set(rets.columns))} had prices.\n")
+
+    if "--horizon" in sys.argv:                  # when does the gap build up? delay entry by 0..15 months
+        f = add_own_history_score(sims[sims.ticker.isin(wide)])
+        rows = []
+        for skip in range(0, 18, 3):
+            r = robust_row(f"months {skip + 1}-{skip + 3} after the filing", f, rets, fac, wide, None, skip)
+            if r:
+                rows.append(r)
+        df = pd.DataFrame(rows)
+        pd.set_option("display.width", 250)
+        print(df[["test", "firms", "months", "rewriters_%yr", "quiet_%yr", "gap_%yr", "alpha_%mo", "alpha_t"]].round(2).to_string(index=False))
+        print(f"\ntotal gap over 18 months (six 3-month windows added) = about {df['gap_%yr'].sum() / 4:.1f}%")
+        df.to_csv(OUT / ("horizon_fin.csv" if fin else "horizon_tech.csv"), index=False)
+        return True
 
     total = (1 + rets.fillna(0)).prod()
     top5 = list(total.sort_values(ascending=False).index[:5])
