@@ -137,30 +137,31 @@ SPHQ -1.1, COWZ -1.4, RPV -1.5. Dual momentum (SPY/EFA/AGG, from 2004): -1.8 (t 
 
 Ranked by return difference vs the market since 1963 (market 10.9%/yr), points per year. `*` = rough proxy.
 
-| Rank | Strategy | Since 1963 | Since 2000 | Since 2014 | Alpha t |
-|---|---|---|---|---|---|
-| 1 | BAB overlay (market + AQR factor) | +5.5 | +5.0 | +1.3 | **3.1** |
-| 2 | Sector rotation (top 5 of 49) | +4.6 | +3.4 | -0.1 | **2.8** |
-| 3 | Small-cap value | +3.3 | +2.9 | -2.9 | 1.8 |
-| 4 | Momentum | +2.9 | -0.9 | +0.6 | 1.7 |
-| 5 | Value | +2.4 | +1.1 | -1.4 | 1.2 |
-| 6 | Multi-factor | +1.9 | +0.9 | +0.6 | 1.8 |
-| 7 | Operating cash flow yield | +1.5 | -0.1 | -8.6 | 1.2 |
-| 8 | Magic Formula* | +1.2 | +1.8 | -1.3 | 1.6 |
-| 9 | QMJ overlay (market + AQR factor) | +0.9 | +1.1 | -0.3 | 2.5 |
-| 10 | Low asset growth | +0.9 | +0.6 | -1.8 | 0.7 |
-| 11 | Piotroski proxy* | +0.8 | +1.1 | -0.7 | 1.0 |
-| 12 | NOA proxy* | +0.7 | +0.3 | -0.9 | 0.4 |
-| 13 | GARP* | +0.4 | +1.7 | 0.0 | 1.0 |
-| 14 | Low accruals | +0.2 | -0.4 | -0.5 | -0.1 |
-| 15 | Quality / gross profitability | +0.1 | +1.7 | +1.7 | 0.5 |
-| 15 | Long-term reversal | +0.1 | -0.9 | -6.9 | 0.0 |
-| 18 | Shareholder yield + quality* | -0.3 | +1.2 | -0.4 | 0.8 |
-| 19 | Low volatility (beta) | -1.1 | -0.9 | -4.1 | 1.5 |
-| 20 | Trend following (10-month) | -1.2 | -0.3 | -4.7 | 1.5 |
-| 21 | Buyback (low share issuance) | -1.4 | -0.6 | -3.3 | -0.5 |
-| 22 | Low volatility (variance) | -1.9 | -0.8 | -4.3 | 0.6 |
+| Rank | Strategy | Since 1963 | Since 2000 | Since 2014 | Since 2020 | Alpha t |
+|---|---|---|---|---|---|---|
+| 1 | BAB overlay (market + AQR factor) | +5.5 | +5.0 | +1.3 | -2.9 | **3.1** |
+| 2 | Sector rotation (top 5 of 49) | +4.6 | +3.4 | -0.1 | +3.1 | **2.8** |
+| 3 | Small-cap value | +3.3 | +2.9 | -2.9 | +2.4 | 1.8 |
+| 4 | Momentum | +2.9 | -0.9 | +0.6 | +3.1 | 1.7 |
+| 5 | Value | +2.4 | +1.1 | -1.4 | +4.2 | 1.2 |
+| 6 | Multi-factor | +1.9 | +0.9 | +0.6 | +3.9 | 1.8 |
+| 7 | Operating cash flow yield | +1.5 | -0.1 | -8.6 | -5.8 | 1.2 |
+| 8 | Magic Formula* | +1.2 | +1.8 | -1.3 | -0.3 | 1.6 |
+| 9 | QMJ overlay (market + AQR factor) | +0.9 | +1.1 | -0.3 | -3.8 | 2.5 |
+| 10 | Low asset growth | +0.9 | +0.6 | -1.8 | +0.5 | 0.7 |
+| 11 | Piotroski proxy* | +0.8 | +1.1 | -0.7 | +0.8 | 1.0 |
+| 12 | NOA proxy* | +0.7 | +0.3 | -0.9 | -1.5 | 0.4 |
+| 13 | GARP* | +0.4 | +1.7 | 0.0 | +0.9 | 1.0 |
+| 14 | Low accruals | +0.2 | -0.4 | -0.5 | -4.1 | -0.1 |
+| 15 | Quality / gross profitability | +0.1 | +1.7 | +1.7 | +2.5 | 0.5 |
+| 15 | Long-term reversal | +0.1 | -0.9 | -6.9 | +1.9 | 0.0 |
+| 18 | Shareholder yield + quality* | -0.3 | +1.2 | -0.4 | -1.1 | 0.8 |
+| 19 | Low volatility (beta) | -1.1 | -0.9 | -4.1 | -6.8 | 1.5 |
+| 20 | Trend following (10-month) | -1.2 | -0.3 | -4.7 | -4.3 | 1.5 |
+| 21 | Buyback (low share issuance) | -1.4 | -0.6 | -3.3 | -6.7 | -0.5 |
+| 22 | Low volatility (variance) | -1.9 | -0.8 | -4.3 | -8.1 | 0.6 |
 
+Since 2020 = from January 2020, just before COVID; the market earned about 15%/yr and every row is a short sample (t-stats under 1.3).
 Dual momentum (ETFs, from 2004) lost by 1.8 points a year and is not ranked. Only BAB, sector rotation and QMJ have t >= 2.5;
 BAB and QMJ are theoretical long-short factors, so sector rotation is the only tradable one. Since 2014 the best are
 quality/gross profitability (+1.7), BAB (+1.3), momentum and multi-factor (+0.6). Overall the best are the risk-adjusted

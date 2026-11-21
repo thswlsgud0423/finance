@@ -29,7 +29,7 @@ def st(r,lo):
     return dict(ret=100*ann(r),mkt=100*ann(b),diff=100*(ann(r)-ann(b)),sh=sh(r),msh=sh(b),t=t["alpha"],dd=100*(c/c.cummax()-1).min())
 rows=[]
 for k,r in S.items():
-    for lo in ("1963-07","2000-01","2014-01"):
+    for lo in ("1963-07","2000-01","2014-01","2020-01"):
         rows.append(dict(strategy=k,since=lo[:4],**st(r,lo)))
 d=pd.DataFrame(rows)
 print(d.pivot(index="strategy",columns="since",values=["ret","diff","sh","t"]).round(1).to_string())

@@ -49,7 +49,7 @@ def st(r, lo):
 rows = []
 for k, r in S.items():
     start = max(r.dropna().index[0], pd.Period("1963-07", "M"))
-    for lo_ in (str(start), "2000-01", "2014-01"):
+    for lo_ in (str(start), "2000-01", "2014-01", "2020-01"):
         rows.append(dict(strategy=k, since=lo_[:4], **st(r, lo_)))
 d = pd.DataFrame(rows)
 print(d.pivot(index="strategy", columns="since", values=["diff", "t"]).round(1).to_string())
