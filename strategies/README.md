@@ -17,26 +17,6 @@ a much smaller drawdown** (trend-filtered, levered stock + Treasury mix).
 - **Limits:** paper portfolios are not tradable; parameters of the best mix were picked after seeing the full sample; no
   stock-level data (earnings, estimates), so earnings momentum could not be tested.
 
-## Batches
-
-| File | What was tested | Result |
-|---|---|---|
-| `batch01.py` | Famous published strategies, bar declared before running | none robust |
-| `batch02.py` | Factor overlays, big-cap momentum, cost haircut, real ETFs | ETFs lose to SPY |
-| `batch03.py` | ~500 variants, discover 1963-99, test 2000-26 | few survive; selection bias large |
-| `batch04.py` | Realism check of the winners, 3-way mixes, trend-filtered mixes | gains shrink after costs |
-| `batch05.py` | Industry momentum with real sector ETFs | no reliable win |
-| `batch06.py` | Daily leveraged trend, vol targeting, calendar effects (1927-2026) | 42 picked in-sample, 0 won out of sample |
-| `batch07.py` | Multi-asset trend, real ETFs (SPY, EFA, bonds, gold, REITs) | high Sharpe, lower return |
-| `batch08.py` | Trend risk-parity with financing cost, many settings | 0 beat SPY since 2012 |
-| `batch09.py` | Stocks + Treasuries, trend filter, levered to market vol | 28 of 96 beat 1993-2026, all before 2012 |
-| `batch10.py` | Equal-weight mixes of the survivors (A-E) | best risk-adjusted results |
-| `batch11.py` | 12 textbook strategies (momentum, value, quality, small-cap value, GARP, multi-factor, trend, Magic Formula, sector rotation, dividend growth, dual momentum) | see below |
-| `batch12.py` | 16 more ideas (low volatility / BAB, asset growth, buybacks, accruals, QMJ, gross profitability, issuance, long-term reversal, Piotroski, cash-flow yield, NOA, shareholder yield, carry) | only BAB overlay is significant; see below |
-
-Earlier scratch tests (S&P 500 additions/removals, Buffett-style quality, trend + buy-the-dip) are summarised in the
-conversation only and are not in this folder.
-
 ## Words used below
 
 - **Beat the market:** higher return per year *and* higher Sharpe than the market over the same months.
@@ -49,67 +29,25 @@ conversation only and are not in this folder.
 - **Train / test:** pick strategies on old data (train), then check them on newer data they never saw (test).
 - **Multiple testing:** try 500 ideas and some win by pure luck, so winners must clear a higher bar.
 
-## Batch by batch, in plain English
+## Batch by batch, in short
 
-**Batch 1: famous strategies, strict bar set first.** I listed well-known strategies (value, momentum, quality,
-low-risk, trend, industry rotation and so on) and wrote the pass/fail rules *before* looking at results, so I couldn't
-move the goalposts. Three levels: "beats raw" (return and Sharpe above the market), "suggestive" (also t >= 2 and positive in both
-halves of the sample), "solid" (also clears the multiple-testing bar and still works after 2014).
-*Lesson:* a few passed the first level, almost none passed "solid".
+| Batch | What I did | Lesson |
+|---|---|---|
+| 1 | Famous strategies, pass/fail rules written before looking | a few beat the market, almost none passed the strict bar |
+| 2 | Trend overlays, big-stock momentum, real ETFs | edges shrink after costs; ETFs lose to SPY |
+| 3 | ~500 variants, pick on 1963-99, test on 2000-26 | much of the "winning" was luck; winners were a few ideas repeated |
+| 4 | Subtract realistic costs, look only at 2014+, new mixes | gains shrink a lot; trend-filtered mixes hold up best |
+| 5 | Industry momentum with real sector ETFs | no reliable win over SPY |
+| 6 | Daily leveraged trend, volatility targeting, calendar rules | 42 looked good before 2000, none won after |
+| 7 | Multi-asset trend with real ETFs (stocks, bonds, gold, REITs) | smooth but lower return (forgot borrowing cost, fixed in 8) |
+| 8 | Same with borrowing costs, 180 variants | 18 beat SPY over 2005-26, none since 2012 |
+| 9 | Lever the stock + bond trend mix to market-like risk | 28 of 96 beat the S&P 500, all in 1993-2011 |
+| 10 | Blend the survivors (A-E, 31 mixes) | better risk, not better return in 2012+ |
+| 11 | Your 12 textbook strategies | edges real before 2014, gone since; ETFs lose to SPY |
+| 12 | 16 more ideas (low vol, BAB, QMJ, accruals, buybacks...) | only the BAB overlay is significant; the rest flat or negative |
 
-**Batch 2: overlays, big stocks, costs, real ETFs.** Three checks on batch 1. (a) Add overlays such as "only
-hold when the market trend is up". (b) Test momentum on big companies only, since small ones are costly to trade.
-(c) Compare with *real* ETFs (MTUM, QUAL, VLUE...), whose prices include fees. *Lesson:* paper edges shrink
-after costs, and real ETFs don't beat SPY.
-
-**Batch 3: ~500 variants with a train/test split.** Many combinations (mixes of factors, industry momentum, levered
-versions). Picked winners using only 1963-1999 (Sharpe above the market and t >= 2), then checked 2000-2026.
-This shows how much of the "winning" was luck. *Lesson:* some held up, many did not, and the winners clustered
-around a few ideas (momentum, profitability, low risk), not 500 independent discoveries.
-
-**Batch 4: realism check and new mixes.** Took the batch 3 winners and subtracted a realistic extra trading cost
-(3%/yr for momentum, 1%/yr for others), then looked only at 2014+. Also tried 3-way mixes and mixes that move to cash
-when the market trend is down. *Lesson:* returns and t-stats shrink a lot; mixes with a trend filter hold up
-better.
-
-**Batch 5: industry momentum with real sector ETFs.** Each month buy the best-performing sector ETFs (SPDR XLK, XLE...)
-and optionally stop when SPY's trend is down. Real funds, fees included, since 1998. *Lesson:* no reliable win over SPY.
-
-**Batch 6: daily leveraged trend, vol targeting, calendar effects (1927-2026).** Three families. (1) Hold 1x-3x the market
-while it is above its 50-250 day average. (2) "Volatility targeting": hold less when the market is jumpy, more when
-calm. (3) Calendar rules such as turn of the month and skipping Mondays. 79 variants; 42 looked good before 2000;
-none won significantly after 2000. *Lesson:* patterns found in old data didn't repeat, and calendar effects gave nothing.
-
-**Batch 7: multi-asset trend with real ETFs.** Hold SPY, foreign stocks (EFA), Treasuries, gold, and real estate (VNQ),
-each only while its own price is above its 6-12 month average; also "dual momentum" and risk-parity versions.
-*Lesson:* very smooth (Sharpe about 0.9-1.0 vs SPY 0.67) but the return is lower than SPY. One flaw: this batch forgot
-to charge borrowing cost, so its results were too good (fixed in batch 8).
-
-**Batch 8: same idea with borrowing costs and many settings.** 180 variants (different asset sets, trend lengths,
-volatility targets, leverage caps), borrowing charged. 18 beat SPY over 2005-2026, none since 2012. Also tested a
-longer history (1991+) with just stocks + intermediate Treasuries. *Lesson:* good risk numbers but no return edge in the last 14 years.
-
-**Batch 9: lever up the stock + bond trend mix.** Since batch 8 had low returns and low risk, scale it up to
-market-like volatility. 28 of 96 variants beat the S&P 500 over 1993-2026 on return and Sharpe, all because of
-1993-2011. *Lesson:* leverage turns a smooth strategy into a market-beater, but only in the era when bonds rose.
-
-**Batch 10: mixes of the survivors.** Five components: A = levered trend stocks + bonds, B = trend-filtered
-momentum/profitability/low-risk mix, C = industry momentum, D = quality, E = plain 10-month trend. Tried 31 equal-weight
-blends. 13 beat the S&P 500 overall; none beat it on return in both 1994-2011 and 2012-2026; two had a higher
-Sharpe in both halves (A+D+E, A+C+D+E). *Lesson:* blending improves risk, not the 2012+ return gap.
-
-**Batch 11: your 12 textbook strategies.** Momentum, value, quality, small-cap value, GARP, multi-factor, trend
-following, Magic Formula, sector rotation, dividend growth, dual momentum, tested as paper portfolios (1963-2026) and as
-real ETFs. Earnings momentum was skipped (needs earnings data). *Lesson:* edges before 2014 are real on paper, gone
-since; real ETFs lose to SPY.
-
-**Batch 12: 16 more ideas (your list, numbers 13-28).** Same test as batch 11 but with different "factors":
-low volatility / BAB, low asset growth, buybacks, accruals, QMJ, gross profitability, share issuance, long-term
-reversal, a Piotroski-style mix, cash-flow yield, net operating assets and shareholder yield. Data are Ken French deciles,
-AQR's published QMJ and BAB factors (USA), and a few real ETFs. Three ideas can't be tested for free (PEAD needs analyst
-estimates, insider buying needs parsed SEC Form 4s, spin-offs need a list of spin-offs). Currency carry failed because
-the DBV fund is gone from Yahoo. QMJ and BAB are long-short, so they are shown as "market + 1x the factor" with a 3%/yr
-extra cost and 0.5% financing. *Lesson:* BAB looked good on paper, everything else was flat or negative.
+Batch 12 notes: QMJ and BAB are long-short factors, shown as "market + 1x factor" with 3%/yr extra cost. PEAD, insider
+buying and spin-offs could not be tested for free, and currency carry failed because the DBV fund is gone from Yahoo.
 
 ## Results of the 12 textbook strategies (`batch11.py`)
 
