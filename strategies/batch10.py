@@ -1,5 +1,12 @@
 """Batch 10: ensembles. Components (all net of costs, haircuts for paper momentum): A = levered trend stock+bond; B = trend-filtered momentum+profitability+low-variance mix;
-C = 49-industry momentum top 10; D = quality mix; E = 10-month trend on the market (unlevered). Compare equal-weight mixes with the S&P 500 in both halves."""
+C = 49-industry momentum top 10; D = quality mix; E = 10-month trend on the market (unlevered). Compare equal-weight mixes with the S&P 500 in both halves.
+
+HOW IT WORKS
+  Builds five monthly return series: A = strat() with a 12-month trend, 15% target volatility, 3x cap; B = trend-filtered
+  momentum + profitability + low-variance mix; C = top 10 of 49 industries by momentum; D = quality mix; E = 10-month market
+  trend. Then itertools.combinations makes all 31 equal-weight blends (sum(components) / len(components)) and compares each
+  with the S&P 500 over the full sample and over both halves (1994-2011, 2012-2026).
+"""
 import itertools
 import numpy as np
 import pandas as pd

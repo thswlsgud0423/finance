@@ -1,6 +1,12 @@
 """Batch 12: strategies 13-28 of the user's list, as far as free data allows.
 Paper portfolios = Ken French (1963-2026) and AQR's QMJ / BAB factors; real ETFs where one exists.
-Not testable with free data: PEAD (needs analyst estimates), insider buying (needs Form 4 parsing), spin-offs."""
+Not testable with free data: PEAD (needs analyst estimates), insider buying (needs Form 4 parsing), spin-offs.
+
+HOW IT WORKS
+  Same structure as batch11. New: aqr() reads AQR's QMJ and BAB Excel files (the USA column). A long-short factor has no
+  meaningful return on its own, so it is added on top of the market: mkt + factor - 3%/yr cost - 0.5% financing.
+  The Piotroski, NOA and shareholder-yield proxies are averages of the closest Ken French deciles. Real ETFs follow.
+"""
 import numpy as np, pandas as pd
 import lazy_prices.lazy_prices as lp
 pd.set_option("display.width", 250)

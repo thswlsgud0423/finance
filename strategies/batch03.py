@@ -2,7 +2,17 @@
 Selection rule (train only): Sharpe above the market AND alpha t >= 2.
 Win in the test period: return AND Sharpe above the market AND alpha t >= 2 AND alpha > 0.
 Costs: 10 bps per unit one-way turnover on rotation/timing; 0.5%/yr financing on borrowed money.
-Static sorted portfolios (Ken French) are paper portfolios (no turnover cost modelled)."""
+Static sorted portfolios (Ken French) are paper portfolios (no turnover cost modelled).
+
+HOW IT WORKS
+  1. Build a dict `strategies` of: every Ken French decile and 25-portfolio sort; single industries; an industry-rotation grid
+     (lookback x top-k x winners/losers); a timing grid (trend 3-15 months, time-series momentum, volatility-managed
+     market, calendar); all 2-way mixes of 11 base portfolios.
+  2. stats() is run twice: on 1963-99 (TRAIN: selected = Sharpe above market and t >= 2) and on 2000-26 (TEST: test_win).
+  3. Cluster the test winners by the correlation of their active returns (above 0.8 = the same idea). This shows the winners
+     are a few ideas repeated, not 500 independent discoveries.
+  Output: output/batch3.csv and output/winners3.pkl (read by batch04).
+"""
 import itertools
 import sys
 

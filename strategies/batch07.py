@@ -1,4 +1,11 @@
-"""Batch 7: multi-asset strategies with REAL ETFs (SPY, EFA, EEM, IEF, TLT, AGG, GLD, VNQ) vs SPY. Monthly, 10 bps per unit of turnover."""
+"""Batch 7: multi-asset strategies with REAL ETFs (SPY, EFA, EEM, IEF, TLT, AGG, GLD, VNQ) vs SPY. Monthly, 10 bps per unit of turnover.
+
+HOW IT WORKS
+  Monthly ETF prices (SPY, EFA, IEF, GLD, VNQ, AGG...). sma_on(asset, n) is the trend flag; run_weights(w, name) turns a weight
+  table into returns (cash earns T-bills, cost on weight changes). Variants: equal 1/N with trend (Faber); dual momentum (SPY vs
+  EFA vs bonds, 6/9/12 months); top-k asset momentum with a trend filter; risk parity with trend (inverse-volatility weights).
+  KNOWN FLAW: it forgot to charge borrowing cost on leverage, so results were too good. batch08 fixes this.
+"""
 import itertools
 
 import numpy as np

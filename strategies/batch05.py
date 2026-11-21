@@ -1,4 +1,10 @@
-"""Batch 5: industry momentum with REAL sector ETFs (SPDR Select Sector funds, fees included in prices) vs SPY."""
+"""Batch 5: industry momentum with REAL sector ETFs (SPDR Select Sector funds, fees included in prices) vs SPY.
+
+HOW IT WORKS
+  Nine SPDR sector ETFs. Score = sum of log returns over the past L months, shifted 2 months. Hold the top k at 1/k each.
+  Optionally go to T-bills when SPY is below its 10-month average. Grid: L in (3, 6, 9, 12), k in (1-4).
+  Real funds, so fees are already in the prices. 10 bps cost per unit of turnover.
+"""
 import itertools
 
 import numpy as np

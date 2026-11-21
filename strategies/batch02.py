@@ -1,4 +1,13 @@
-"""Batch 2: factor overlays, big-cap momentum, a cost haircut on batch 1, and REAL ETFs (with their fees) vs SPY."""
+"""Batch 2: factor overlays, big-cap momentum, a cost haircut on batch 1, and REAL ETFs (with their fees) vs SPY.
+
+HOW IT WORKS
+  A. 'Market + factor': add a long-short factor (momentum, value, profitability, investment, reversal) on top of the market.
+  B. Big-cap momentum from Ken French's 6 size-momentum portfolios (cheaper to trade than small-cap momentum).
+  C. Read output/batch1.csv (from batch01), take the 'solid' strategies and subtract a cost haircut (3%/yr momentum sorts,
+     1% others); t is re-estimated as alpha_after / (alpha / t).
+  D. Download 12 real ETFs (MTUM, QUAL, VLUE, ...) and compute their alpha against SPY.
+  Needs batch01 to have been run first.
+"""
 import numpy as np
 import pandas as pd
 from statistics import NormalDist

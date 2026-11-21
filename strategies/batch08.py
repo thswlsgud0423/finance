@@ -1,4 +1,13 @@
-"""Batch 8: stress-test 'trend-filtered risk parity' with FINANCING COSTS charged, many parameter choices, subperiods, and a longer 1991+ history."""
+"""Batch 8: stress-test 'trend-filtered risk parity' with FINANCING COSTS charged, many parameter choices, subperiods, and a longer 1991+ history.
+
+HOW IT WORKS
+  strat(px, ret, assets, n_trend, tvol, cap) is the engine (batch09 and batch10 reuse it):
+    each month, weights = inverse trailing volatility among the assets whose trend flag is on; scale the whole portfolio so its
+    volatility (trailing 12-month covariance) equals tvol, capped at `cap`; leftover weight earns T-bills; borrowing is charged.
+  metrics() gives return, Sharpe, alpha, t and drawdown for the whole sample and for 2012+.
+  Part 1: loop asset sets x trend length x target volatility x cap on real ETFs (2005+).
+  Part 2: S&P 500 total return + an intermediate-Treasury fund from 1991.
+"""
 import itertools
 
 import numpy as np

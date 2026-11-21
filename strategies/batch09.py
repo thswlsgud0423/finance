@@ -1,4 +1,10 @@
-"""Batch 9: lever the trend-filtered stock+bond (and +gold) portfolio up to market-like volatility. Financing charged at T-bill + 0.5%."""
+"""Batch 9: lever the trend-filtered stock+bond (and +gold) portfolio up to market-like volatility. Financing charged at T-bill + 0.5%.
+
+HOW IT WORKS
+  Imports strat() and metrics() from batch08 (exec of its top part) and loops trend length x target volatility x leverage cap
+  (up to 5x) x borrowing spread (0.5% or 1.5%). It reports which variants beat the S&P 500 on return AND Sharpe over the whole
+  sample, in 1993-2011 and in 2012-2026.
+"""
 import itertools
 import numpy as np
 import pandas as pd

@@ -1,5 +1,16 @@
 """Batch 6: DAILY strategies on the US market 1926-2026: leveraged trend, vol targeting, calendar effects.
-Discover on 1927-1999, test on 2000-2026. Costs: 10 bps per unit of position change, financing = T-bill + 0.5%/yr on borrowed money."""
+Discover on 1927-1999, test on 2000-2026. Costs: 10 bps per unit of position change, financing = T-bill + 0.5%/yr on borrowed money.
+
+HOW IT WORKS
+  Uses Ken French's DAILY market file (1926-). The core is levered_return(w):
+      rf + w * (mkt - rf) - financing * (w - 1) - cost * |change in w|
+  Every strategy is just a different weight series w:
+      trend:            on * m            (on = price above its n-day average; m = 1, 1.5, 2, 3x)
+      trend + vol target: on * (0.15 / 20-day vol)
+      vol target only:  tgt / vol
+      calendar:         0/1 masks for turn of the month and weekdays
+  Selected on 1927-99 (return and Sharpe above market, t >= 2), tested on 2000-26.
+"""
 import io
 import itertools
 import zipfile

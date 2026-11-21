@@ -5,7 +5,34 @@ Bar (declared BEFORE looking at results):
   solid      : beats_raw + alpha t >= Bonferroni threshold for the number of variants tried + alpha > 0 in both halves
                + alpha >= 0 after 2014
 Costs: 10 bps per unit of one-way turnover (rotation / timing), financing = T-bill + 0.5%/yr on borrowed money.
-Factor portfolios are paper portfolios (Ken French, value-weighted): no turnover cost modelled (flagged)."""
+Factor portfolios are paper portfolios (Ken French, value-weighted): no turnover cost modelled (flagged).
+
+HOW IT WORKS
+  1. Load about 15 Ken French portfolios (value, momentum, quality, low risk, size...).
+  2. Build them as single sorts and 2-3 way mixes; build industry momentum (rank 49 or 10 industries on past return, hold the
+     top k); build market timing (trend, 10-month rule, calendar).
+  3. Each strategy is registered through add(), which also adds a copy levered to market volatility (lever()).
+  4. evaluate() computes return, Sharpe, alpha, t, alpha in each half of the sample, alpha since 2014 and max drawdown.
+  5. At the end three flags are set against the PRE-DECLARED bar: beats_raw, suggestive, solid. The Bonferroni cut-off is
+     NormalDist().inv_cdf(1 - 0.05 / (2N)) for N variants (a stricter t when many are tried).
+  Output: strategies/output/batch1.csv (read by batch02).
+
+BUILDING BLOCKS (these repeat in almost every script, so learn them here once)
+  lp._french_csv(zip)   Ken French file -> monthly returns (decimals), one column per portfolio, indexed by month.
+  lp.french_factors()   Mkt-RF (market minus T-bill), RF (T-bill), SMB, HML, MOM. Market return = Mkt-RF + RF.
+  lp.daily_adjclose(t)  Yahoo prices adjusted for dividends/splits; .resample("ME").last() makes them monthly.
+  .shift(1)             NO LOOK-AHEAD: a signal known at the end of month t is traded in month t+1. Check every signal for it.
+  annual return         (1 + r).prod() ** (12 / n) - 1   (compounded, not the average).
+  Sharpe                mean monthly excess return * 12 / (monthly volatility * sqrt(12)).
+  alpha and t           lp.ols_hac(strategy - rf, market - rf): regress on the market; intercept * 1200 = alpha in %/yr;
+                        t uses Newey-West standard errors (robust to autocorrelation). t >= 2 = probably not luck (one test).
+  drawdown              cum / cum.cummax() - 1, then .min().
+  cost                  TC * 0.5 * sum(|change in weights|): 10 bps per unit traded one way.
+  financing             FIN * (leverage - 1) when leverage > 1: T-bill + 0.5%/yr on borrowed money.
+  lever(g)              scale a return series so its volatility matches the market's, using only the trailing 120 months.
+  top-k rotation        each month rank industries by past return (nlargest(k)), weight 1/k each, multiply by next-month returns.
+  trend filter          price > price.rolling(n).mean(), shifted one month: 1 = hold stocks, 0 = hold T-bills or bonds.
+"""
 import sys
 
 import numpy as np

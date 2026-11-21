@@ -1,3 +1,28 @@
+"""Batch 11: twelve textbook strategies (momentum, value, quality, small-cap value, GARP, multi-factor, trend, Magic Formula,
+sector rotation, dividend growth, dual momentum) as paper portfolios (1963-2026) and real ETFs.
+
+HOW IT WORKS
+  Each strategy is a monthly return series: a Ken French decile or 25-sort portfolio, a mix of them, the industry rotation loop,
+  or the 10-month trend rule. H(g, h) subtracts a flat yearly cost haircut (g - h/1200). st() then reports, for several start
+  dates (1963, 2000, 2014, 2020): return, difference vs the market, Sharpe, alpha t and drawdown. Real ETFs and dual momentum
+  (SPY / EFA / AGG, 12-month lookback) come after that. * = rough proxy (GARP, Magic Formula).
+
+BUILDING BLOCKS (these repeat in almost every script, so learn them here once)
+  lp._french_csv(zip)   Ken French file -> monthly returns (decimals), one column per portfolio, indexed by month.
+  lp.french_factors()   Mkt-RF (market minus T-bill), RF (T-bill), SMB, HML, MOM. Market return = Mkt-RF + RF.
+  lp.daily_adjclose(t)  Yahoo prices adjusted for dividends/splits; .resample("ME").last() makes them monthly.
+  .shift(1)             NO LOOK-AHEAD: a signal known at the end of month t is traded in month t+1. Check every signal for it.
+  annual return         (1 + r).prod() ** (12 / n) - 1   (compounded, not the average).
+  Sharpe                mean monthly excess return * 12 / (monthly volatility * sqrt(12)).
+  alpha and t           lp.ols_hac(strategy - rf, market - rf): regress on the market; intercept * 1200 = alpha in %/yr;
+                        t uses Newey-West standard errors (robust to autocorrelation). t >= 2 = probably not luck (one test).
+  drawdown              cum / cum.cummax() - 1, then .min().
+  cost                  TC * 0.5 * sum(|change in weights|): 10 bps per unit traded one way.
+  financing             FIN * (leverage - 1) when leverage > 1: T-bill + 0.5%/yr on borrowed money.
+  lever(g)              scale a return series so its volatility matches the market's, using only the trailing 120 months.
+  top-k rotation        each month rank industries by past return (nlargest(k)), weight 1/k each, multiply by next-month returns.
+  trend filter          price > price.rolling(n).mean(), shifted one month: 1 = hold stocks, 0 = hold T-bills or bonds.
+"""
 import numpy as np, pandas as pd
 import lazy_prices.lazy_prices as lp
 pd.set_option("display.width",250)

@@ -1,4 +1,11 @@
-"""Batch 4: (A) realism check of batch-3 winners; (B) new candidates (3-way mixes, trend-filtered mixes), same train/test rule."""
+"""Batch 4: (A) realism check of batch-3 winners; (B) new candidates (3-way mixes, trend-filtered mixes), same train/test rule.
+
+HOW IT WORKS
+  A. Reload the batch03 winners (output/winners3.pkl), subtract the cost haircut and re-measure on 2000+ and 2014+.
+  B. Build 3-way mixes and trend-filtered mixes (g = trend * mix + (1 - trend) * rf, with turnover cost on each switch) and
+     repeat the train (1963-99) / test (2000-26) rule.
+  Needs batch03 to have been run first.
+"""
 import itertools
 import pickle
 import sys
