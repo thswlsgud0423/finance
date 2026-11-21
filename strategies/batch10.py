@@ -3,7 +3,7 @@ C = 49-industry momentum top 10; D = quality mix; E = 10-month trend on the mark
 import itertools
 import numpy as np
 import pandas as pd
-exec(open("strategies/output/search8.py", encoding="utf-8").read().split("# ------------------------------------------------ Part 1")[0])
+exec(open("strategies/batch08.py", encoding="utf-8").read().split("# ------------------------------------------------ Part 1")[0])
 pd.set_option("display.width", 250); pd.set_option("display.max_colwidth", 70)
 fr = lp._french_csv
 mkt_all = ff["Mkt-RF"] + ff.RF if False else ff["Mkt-RF"] + rf

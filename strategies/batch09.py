@@ -2,7 +2,7 @@
 import itertools
 import numpy as np
 import pandas as pd
-exec(open("strategies/output/search8.py", encoding="utf-8").read().split("# ------------------------------------------------ Part 1")[0])
+exec(open("strategies/batch08.py", encoding="utf-8").read().split("# ------------------------------------------------ Part 1")[0])
 pd.set_option("display.width", 250)
 px2 = pd.DataFrame({"SPX": monthly_px("^SP500TR", "1986-01-01"), "BND": monthly_px("VFITX", "1986-01-01")}).dropna()
 ret2 = px2.pct_change()
