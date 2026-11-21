@@ -160,6 +160,8 @@ A + C earned 13.0% vs 7.5% in 1994-2011 but 12.0% vs 15.1% in 2012-2026. The edg
 
 Each script starts with a **HOW IT WORKS** explanation (building blocks, steps, outputs) for studying the code.
 
+**Notebooks for learning:** [`notebooks/`](notebooks/) has `00_start_here.ipynb` (the building blocks with tiny runnable examples) and one notebook per script (`01` to `12`). Each cell has an explanation above the code, and the code is the script's code, so you can change a number and re-run. Open them with the "Lazy Prices (venv)" kernel and run from top to bottom (notebooks 02 and 04 run their prerequisite script automatically).
+
 ## Verdict
 
 - Return edge over the S&P 500 is gone for published strategies in recent data and for real ETFs.
