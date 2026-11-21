@@ -102,29 +102,7 @@ a much smaller drawdown** (trend-filtered, levered stock + Treasury mix).
 
 **Not tested (no free data):** earnings momentum, PEAD, insider buying, spin-offs, currency and commodity carry.
 
-## Results of the 12 textbook strategies (`batch11.py`)
-
-Market: 10.9%/yr, Sharpe 0.47 (1963-2026). Difference = strategy minus market, points per year.
-
-| Strategy | Since 1963 | Since 2000 | Since 2014 | Alpha t |
-|---|---|---|---|---|
-| Sector rotation (top 5 of 49 industries) | +4.6 | +3.4 | -0.1 | 2.8 |
-| Small-cap value | +3.3 | +2.9 | -2.9 | 1.8 |
-| Momentum | +2.9 | -0.9 | +0.6 | 1.7 |
-| Value | +2.4 | +1.1 | -1.4 | 1.2 |
-| Multi-factor (value + momentum + quality) | +1.9 | +0.9 | +0.6 | 1.8 |
-| Magic Formula* | +1.2 | +1.8 | -1.3 | 1.6 |
-| GARP* | +0.4 | +1.7 | 0.0 | 1.0 |
-| Quality | +0.1 | +1.7 | +1.7 | 0.5 |
-| Trend following (10-month) | -1.2 | -0.3 | -4.7 | 1.5 |
-
-\* rough proxies (Magic Formula = cheap E/P + profitability, GARP = profitability + mid B/M).
-Earnings momentum: not tested (needs earnings data).
-
-**Real ETFs vs SPY (since launch):** MTUM +0.2, QUAL -0.3, VLUE -1.2, IJS -1.1, IWN -1.8, VIG -0.7, DGRO -0.9, NOBL -2.9,
-SPHQ -1.1, COWZ -1.4, RPV -1.5. Dual momentum (SPY/EFA/AGG, from 2004): -1.8 (t 0.6).
-
-## Ranking of every strategy (batches 11 and 12)
+## Results: ranking of every strategy
 
 Ranked by return difference vs the market since 1963 (market 10.9%/yr), points per year. `*` = rough proxy.
 
@@ -158,6 +136,13 @@ BAB and QMJ are theoretical long-short factors, so sector rotation is the only t
 quality/gross profitability (+1.7), BAB (+1.3), momentum and multi-factor (+0.6). Overall the best are the risk-adjusted
 mixes below, which match or beat the S&P 500 with much smaller drawdowns.
 
+**Real ETFs vs SPY (since launch, points per year):** MTUM +0.2, QUAL -0.3 to -0.5, PKW -0.5, VIG -0.7, DGRO -0.9,
+IJS -1.1, SPHQ -1.1, VLUE -1.2, COWZ -1.4 to -2.2, RPV -1.5, IWN -1.8, FDVV -2.2, NOBL -2.9, USMV -3.5, SYLD -3.6, SPLV -4.6.
+
+**Notes:** BAB is a theoretical long-short factor (3%/yr extra cost assumed; market + factor fell 68% at worst; no ETF delivers it).
+Low-risk stocks, buybacks, cash-flow yield and long-term reversal have no edge, and are clearly negative since 2014.
+Earnings momentum, PEAD, insider buying, spin-offs and carry were not tested (no free data).
+
 ## Best risk-adjusted candidates (`batch10.py`, 1994-2026, net of costs)
 
 Components: **A** levered trend stock + Treasury (12-month trend, 15% target volatility, up to 3x), **C** 49-industry
@@ -172,33 +157,6 @@ momentum top 10, **D** quality mix, **E** 10-month market trend. S&P 500 total r
 | A + D + E | 10.9% | 0.86 | 3.1 | -15% |
 
 A + C earned 13.0% vs 7.5% in 1994-2011 but 12.0% vs 15.1% in 2012-2026. The edge is entirely before 2012.
-
-## Results of ideas 13-28 (`batch12.py`)
-
-Difference vs the market, points per year (market 10.9%/yr, Sharpe 0.47, since 1963). `*` = rough proxy.
-
-| Idea | Since 1963 | Since 2000 | Since 2014 | Alpha t (1963) |
-|---|---|---|---|---|
-| 14 BAB overlay (market + 1x AQR factor) | **+5.5** | +5.0 | +1.3 | **3.1** |
-| 15 Low asset growth | +0.9 | +0.6 | -1.8 | 0.7 |
-| 23 Operating cash flow yield | +1.5 | -0.1 | -8.6 | 1.2 |
-| 18 QMJ overlay (market + 1x AQR factor) | +0.9 | +1.1 | -0.3 | 2.5 |
-| 22 Piotroski proxy* | +0.8 | +1.1 | -0.7 | 1.0 |
-| 24 NOA proxy* | +0.7 | +0.3 | -0.9 | 0.4 |
-| 19 Gross-profit proxy | +0.1 | +1.7 | +1.7 | 0.5 |
-| 17 Low accruals | +0.2 | -0.4 | -0.5 | -0.1 |
-| 21 Long-term reversal | +0.1 | -0.9 | -6.9 | 0.0 |
-| 27 Shareholder yield + quality proxy* | -0.3 | +1.2 | -0.4 | 0.8 |
-| 16 Buyback / low issuance proxy | -1.4 | -0.6 | -3.3 | -0.5 |
-| 14 Low volatility (lowest beta) | -1.1 | -0.9 | -4.1 | 1.5 |
-| 14 Low volatility (lowest variance) | -1.9 | -0.8 | -4.3 | 0.6 |
-
-**Real ETFs vs SPY (since launch):** USMV -3.5, SPLV -4.6, PKW -0.5, SYLD -3.6, FDVV -2.2, QUAL -0.5, COWZ -2.2.
-
-- **BAB:** the only significant one (t 3.1, Sharpe 0.70 vs 0.47). It is a theoretical long-short factor with 3%/yr extra cost
-  assumed; the market + factor mix fell 68% at worst, and no ETF delivers it, so treat it as unproven.
-- **Low-risk stocks, buybacks, cash-flow yield, reversal:** no edge, and clearly negative since 2014. Low-vol ETFs lost to SPY by 3-5 points a year.
-- **Not tested:** PEAD, insider buying, spin-offs (data), currency carry (DBV unavailable).
 
 ## Verdict
 
