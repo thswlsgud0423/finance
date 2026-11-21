@@ -29,25 +29,78 @@ a much smaller drawdown** (trend-filtered, levered stock + Treasury mix).
 - **Train / test:** pick strategies on old data (train), then check them on newer data they never saw (test).
 - **Multiple testing:** try 500 ideas and some win by pure luck, so winners must clear a higher bar.
 
-## Batch by batch, in short
+## All strategies tested, by name
 
-| Batch | What I did | Lesson |
+`*` = rough proxy. "Script" is the file in this folder (or `fed/`) that tests it. Verdict = against the S&P 500 / market, net of costs.
+
+**Factor tilts** (Ken French paper portfolios, 1963-2026)
+
+| Strategy | Idea | Script | Verdict |
+|---|---|---|---|
+| Value | Buy the cheapest stocks (high book/market) | `batch11` | +2.4/yr since 1963, -1.4 since 2014 |
+| Momentum | Buy last year's winners | `batch11` | +2.9, fades after 2000 |
+| Quality (profitability) | Buy the most profitable firms | `batch11` | +0.1, but best since 2014 (+1.7) |
+| Small-cap value | Cheap small companies | `batch11` | +3.3, -2.9 since 2014 |
+| GARP* | Profitable and moderately priced | `batch11` | +0.4 |
+| Multi-factor | Value + momentum + quality mix | `batch11` | +1.9 |
+| Magic Formula* | Cheap earnings yield + profitability | `batch11` | +1.2, -1.3 since 2014 |
+| Low volatility (beta, variance) | Calmer stocks | `batch12` | -1.1 to -1.9, worst since 2014 |
+| BAB overlay | Market + long low-beta / short high-beta (AQR) | `batch12` | +5.5, t 3.1, but -2.9 since 2020 |
+| QMJ overlay | Market + long quality / short junk (AQR) | `batch12` | +0.9, t 2.5, fading |
+| Low asset growth | Companies that invest conservatively | `batch12` | +0.9 |
+| Buyback / low share issuance | Firms not issuing shares | `batch12` | -1.4 |
+| Low accruals | Earnings backed by cash | `batch12` | +0.2 |
+| Gross profitability* | High operating profit / assets | `batch12` | +0.1, +1.7 since 2014 |
+| Long-term reversal | 5-year losers | `batch12` | +0.1, -6.9 since 2014 |
+| Piotroski F-Score* | Value + profit + low investment + low issuance | `batch12` | +0.8 |
+| Operating cash flow yield | High cash flow / price | `batch12` | +1.5, -8.6 since 2014 |
+| Net operating assets* | Low investment + low accruals | `batch12` | +0.7 |
+| Shareholder yield + quality* | Dividends + low issuance + profit | `batch12` | -0.3 |
+| Factor mixes (about 500 two- and three-way blends) | Combinations of the above | `batch03`, `batch04` | winners clustered around a few ideas, shrank after costs |
+| Real factor ETFs | MTUM, QUAL, VLUE, IJS, VIG, NOBL, DGRO, COWZ, USMV, SPLV, PKW, SYLD, FDVV | `batch02`, `batch11`, `batch12` | 12 of 13 lose to SPY; MTUM +0.2 |
+
+**Industry and sector rotation**
+
+| Strategy | Idea | Script | Verdict |
+|---|---|---|---|
+| Sector rotation (industry momentum) | Buy the top 5 of 49 industries by past 12 months | `batch11` | +4.6, t 2.8, -0.1 since 2014 |
+| Industry momentum variants | 10 or 49 industries, 3-12 month lookback, top 1-10 | `batch03`, `batch04` | winners faded after costs |
+| Sector ETF momentum | Top sector ETFs (XLK, XLE...), with or without trend filter | `batch05` | no reliable win |
+
+**Trend and timing**
+
+| Strategy | Idea | Script | Verdict |
+|---|---|---|---|
+| 10-month trend (Faber) | Stocks while above the 10-month average, else cash | `batch11` | -1.2, smaller drawdown (-25%) |
+| Trend + buy back at -20% | Same, but re-enter after a 20% drop | scratch only | no gain |
+| Leveraged trend | 1x-3x the market while above a 50-250 day average | `batch06` | none won after 2000 |
+| Volatility targeting | Hold less when the market is jumpy | `batch06` | none won after 2000 |
+| Trend-filtered factor mixes | Factor mix that moves to cash in downtrends | `batch04` | held up better than untimed |
+| Calendar effects | Turn of the month, skipping Mondays | `batch06` | nothing significant |
+
+**Multi-asset and bonds**
+
+| Strategy | Idea | Script | Verdict |
+|---|---|---|---|
+| Multi-asset trend | SPY, foreign stocks, Treasuries, gold, REITs, each only above its own trend | `batch07`, `batch08` | high Sharpe, 18 of 180 beat SPY, none since 2012 |
+| Risk parity with trend | Weight by inverse volatility, lever to a target | `batch07`, `batch08` | same |
+| Dual momentum | Best of SPY / foreign / bonds over 12 months | `batch07`, `batch11` | -1.8/yr (2004-) |
+| Levered stock + Treasury trend (A) | Trend filter, lever to market-like risk | `batch09` | 28 of 96 beat the S&P 500, all before 2012 |
+| Blends of A-E | Equal-weight mixes of the best ideas | `batch10` | A + C +1.7/yr, Sharpe 0.84, drawdown -25% |
+
+**Fed and index ideas** (`fed/` and scratch tests)
+
+| Strategy | Idea | Verdict |
 |---|---|---|
-| 1 | Famous strategies, pass/fail rules written before looking | a few beat the market, almost none passed the strict bar |
-| 2 | Trend overlays, big-stock momentum, real ETFs | edges shrink after costs; ETFs lose to SPY |
-| 3 | ~500 variants, pick on 1963-99, test on 2000-26 | much of the "winning" was luck; winners were a few ideas repeated |
-| 4 | Subtract realistic costs, look only at 2014+, new mixes | gains shrink a lot; trend-filtered mixes hold up best |
-| 5 | Industry momentum with real sector ETFs | no reliable win over SPY |
-| 6 | Daily leveraged trend, volatility targeting, calendar rules | 42 looked good before 2000, none won after |
-| 7 | Multi-asset trend with real ETFs (stocks, bonds, gold, REITs) | smooth but lower return (forgot borrowing cost, fixed in 8) |
-| 8 | Same with borrowing costs, 180 variants | 18 beat SPY over 2005-26, none since 2012 |
-| 9 | Lever the stock + bond trend mix to market-like risk | 28 of 96 beat the S&P 500, all in 1993-2011 |
-| 10 | Blend the survivors (A-E, 31 mixes) | better risk, not better return in 2012+ |
-| 11 | Your 12 textbook strategies | edges real before 2014, gone since; ETFs lose to SPY |
-| 12 | 16 more ideas (low vol, BAB, QMJ, accruals, buybacks...) | only the BAB overlay is significant; the rest flat or negative |
+| Easing vs tightening timing | Hold stocks only in rate-cut or rate-hike periods | none beat the S&P 500 |
+| Rate-sensitive industries | Long those that rise with rates, short the rest | -2.6%/yr |
+| Banks and insurers vs large caps | Switch by rate direction | about the same as the S&P 500 |
+| After the first rate cut, and surprise drift | Buy after the first cut or a surprise | no reliable edge (see `fed/README.md`) |
+| S&P 500 additions held until removal | Buy new members | no edge net of costs |
+| Long-surviving S&P 500 members | Keep stocks that stay a long time | no edge |
+| Buffett-style quality | Profitable, stable firms | no edge |
 
-Batch 12 notes: QMJ and BAB are long-short factors, shown as "market + 1x factor" with 3%/yr extra cost. PEAD, insider
-buying and spin-offs could not be tested for free, and currency carry failed because the DBV fund is gone from Yahoo.
+**Not tested (no free data):** earnings momentum, PEAD, insider buying, spin-offs, currency and commodity carry.
 
 ## Results of the 12 textbook strategies (`batch11.py`)
 
