@@ -41,15 +41,19 @@ from statistics import NormalDist
 
 import lazy_prices.lazy_prices as lp
 
-TC = 0.001            # cost per unit of one-way turnover
-FIN = 0.005 / 12      # extra monthly financing cost on borrowed money (above T-bill)
+TC = 0.001  # trading cost
+FIN = 0.005 / 12  # financing cost
 START = pd.Period("1963-07", "M")
 END = pd.Period("2026-09", "M")
 
-fr = lambda name: lp._french_csv(name)
+fr = lambda name: lp._french_csv(name) # loading French factors from CSV files
 ff = lp.french_factors()                               # Mkt-RF SMB HML RF MOM (1927+)
+# ff - The Fama-French factors, including the risk-free rate (RF),
+# the market excess return (Mkt-RF), the size factor (SMB: small companies - big companies),
+# and the value factor (HML: high book-to-market - low book-to-market).
+# MOM (Last year's winners - losers)
 rf_all = ff["RF"]
-mkt_all = ff["Mkt-RF"] + rf_all
+mkt_all = ff["Mkt-RF"] + rf_all # monthly return of the whole US stock market
 mkt_xs = ff["Mkt-RF"]
 
 
@@ -60,9 +64,9 @@ def nw_alpha(y, x, lags=6):
 
 def lever(g, rf, cap=(0.5, 2.0)):
     """Scale excess return so volatility matches the market's, using only trailing 120 months (no look-ahead)."""
-    vg = g.rolling(120).std().shift(1)
-    vm = mkt_all.reindex(g.index).rolling(120).std().shift(1)
-    L = (vm / vg).clip(*cap)
+    vg = g.rolling(120).std().shift(1) # recent volatility, one month lag
+    vm = mkt_all.reindex(g.index).rolling(120).std().shift(1) # market volatility, one month lag
+    L = (vm / vg).clip(*cap) # clip sets the lower and upper bounds for the leverage ratio
     net = rf + L * (g - rf) - FIN * (L - 1).clip(lower=0)
     return net, L
 
@@ -75,7 +79,14 @@ def evaluate(name, family, net, turn=None, note=""):
     rf = rf_all.reindex(net.index)
     m = mkt_all.reindex(net.index)
     n = len(net)
-    ann = lambda r: (1 + r).prod() ** (12 / len(r)) - 1
+    # 연복리 수익률 계산
+    # (1+r) -> monthly returns like 100% + 2% = 1.02
+    ann = lambda r: (1 + r).prod() ** (12 / len(r)) - 1 # annual return
+    # sharp = (평균 수익률 - 현금 수익률) / 변동성
+    # 대략적인 기준:
+    # - 0.4~0.6: 보통 주식시장 수준
+    # - 0.8 이상: 아주 좋음
+    # - 1.0 이상: 훌륭하지만, 너무 좋아서 의심해 봐야 하는 경우가 많음
     sharpe = lambda r, rfx: (r - rfx).mean() * 12 / (r.std() * np.sqrt(12))
     a, t, beta = nw_alpha(net - rf, mkt_xs.reindex(net.index))
     half = n // 2
@@ -83,6 +94,7 @@ def evaluate(name, family, net, turn=None, note=""):
     a2, _, _ = nw_alpha(net.iloc[half:] - rf.iloc[half:], mkt_xs.reindex(net.index).iloc[half:])
     late = net.index >= pd.Period("2014-01", "M")
     a3 = nw_alpha(net[late] - rf[late], mkt_xs.reindex(net.index)[late])[0] if late.sum() > 60 else np.nan
+    # drawdown - the maximum loss from a peak to a trough of a portfolio
     cum = (1 + net).cumprod()
     return {"strategy": name, "family": family, "from": str(net.index[0]), "months": n,
             "ret_%": 100 * ann(net), "mkt_ret_%": 100 * ann(m), "vol_%": 100 * net.std() * np.sqrt(12),
@@ -104,6 +116,7 @@ def add(name, family, g, rf=None, turn=None, lev=True, note="paper portfolio, no
 
 
 # ---------------------------------------------------------------- Family 1: factor portfolios
+# download the CSV files
 V = fr("Portfolios_Formed_on_BE-ME_CSV.zip")
 EP = fr("Portfolios_Formed_on_E-P_CSV.zip")
 CFP = fr("Portfolios_Formed_on_CF-P_CSV.zip")
@@ -117,6 +130,7 @@ OP = fr("Portfolios_Formed_on_OP_CSV.zip")
 INV = fr("Portfolios_Formed_on_INV_CSV.zip")
 NI = fr("Portfolios_Formed_on_NI_CSV.zip")
 
+# 수익성 가장 높은 상위 20% (Hi 20) 포트폴리오, 수익성 가장 낮은 하위 20% (Lo 20) 포트폴리오
 hv, ep, cf, dp = V["Hi 20"], EP["Hi 20"], CFP["Hi 20"], DP["Hi 20"]
 mo = MOM["Hi PRIOR"]
 mo9 = MOM["PRIOR 9"]
@@ -140,6 +154,7 @@ for k, s in combos.items():
     add(k, "factor mix", s)
 
 # ---------------------------------------------------------------- Family 2: industry momentum
+# 사업별 가장 많이 오른 k개
 for nm, file, k, look in [("49 industries, top 5, 12-1 month momentum", "49_Industry_Portfolios_CSV.zip", 5, 11),
                           ("49 industries, top 5, 6-1 month momentum", "49_Industry_Portfolios_CSV.zip", 5, 5),
                           ("10 industries, top 3, 12-1 month momentum", "10_Industry_Portfolios_CSV.zip", 3, 11),
@@ -156,40 +171,53 @@ for nm, file, k, look in [("49 industries, top 5, 12-1 month momentum", "49_Indu
     add(nm, "industry momentum", g, turn=turn, note="monthly rebalance, turnover cost applied")
 
 # ---------------------------------------------------------------- Family 3: market timing
-lvl = (1 + mkt_all).cumprod()
+# 매달 "주식 or 현금(T-bill)"을 고르는 규칙들
+lvl = (1 + mkt_all).cumprod()          # 시장 지수 (1달러가 얼마가 됐나)
 
 
 def timing(pos, name, family="timing", lev=False):
-    pos = pos.astype(float).dropna()
-    g = pos * mkt_all.reindex(pos.index) + (1 - pos) * rf_all.reindex(pos.index)
-    add(name, family, g, turn=pos.diff().abs(), lev=lev, note="costs on switches")
+    pos = pos.astype(float).dropna()                                                # 1 = 주식, 0 = 현금
+    g = pos * mkt_all.reindex(pos.index) + (1 - pos) * rf_all.reindex(pos.index)    # 주식이면 시장 수익, 현금이면 T-bill 이자
+    add(name, family, g, turn=pos.diff().abs(), lev=lev, note="costs on switches")  # 1<->0 바뀔 때마다 거래비용
 
 
+# 규칙 1. 추세: 지수가 n개월 평균 위면 주식, 아니면 현금
 for n in (6, 10, 12):
-    timing((lvl > lvl.rolling(n).mean()).shift(1), f"Trend: stocks if above {n}-month average", lev=(n == 10))
-timing(((mkt_all.rolling(12).apply(lambda x: np.prod(1 + x) - 1) - rf_all.rolling(12).apply(lambda x: np.prod(1 + x) - 1)) > 0).shift(1),
+    timing((lvl > lvl.rolling(n).mean()).shift(1),     # shift(1) = 다음 달에 거래 (미래 엿보기 방지)
+           f"Trend: stocks if above {n}-month average", lev=(n == 10))
+
+# 규칙 2. 듀얼 모멘텀: 최근 12개월 시장 수익률이 T-bill보다 좋았으면 주식
+timing(((mkt_all.rolling(12).apply(lambda x: np.prod(1 + x) - 1)         # 시장 12개월 누적 수익률
+         - rf_all.rolling(12).apply(lambda x: np.prod(1 + x) - 1)) > 0).shift(1),   # T-bill 12개월 누적 수익률보다 큰가
        "Dual momentum: stocks if past 12m beat T-bills", lev=True)
+
+# 규칙 3. 5월에 팔아라: 11~4월만 주식 (달력은 미리 알 수 있으므로 shift 불필요)
 may = pd.Series([1.0 if p.month in (11, 12, 1, 2, 3, 4) else 0.0 for p in mkt_all.index], index=mkt_all.index)
 timing(may, "Sell in May (stocks Nov-Apr only)")
-# volatility-managed (Moreira-Muir style): scale exposure by inverse trailing volatility
-vol6 = mkt_all.rolling(6).std().shift(1)
-tgt = mkt_all.rolling(120).std().shift(1)
-w = (tgt / vol6).clip(0, 1.5)
-g = rf_all + w * (mkt_all - rf_all) - FIN * (w - 1).clip(lower=0)
+
+# 규칙 4. 변동성 관리 (Moreira-Muir): 불안하면 덜 사고, 조용하면 더 산다
+vol6 = mkt_all.rolling(6).std().shift(1)      # 최근 6개월 변동성
+tgt = mkt_all.rolling(120).std().shift(1)     # 장기(120개월) 변동성 = 목표
+w = (tgt / vol6).clip(0, 1.5)                 # 주식 비중: 0~1.5배로 제한
+g = rf_all + w * (mkt_all - rf_all) - FIN * (w - 1).clip(lower=0)    # 1배 넘으면 빌린 돈 이자 차감
 add("Volatility-managed market (exposure = target vol / recent vol, max 1.5x)", "timing", g.dropna(), turn=w.diff().abs(), lev=False,
-    note="costs on exposure changes")
-# yield curve and VIX filters
+    note="costs on exposure changes")         # 비중이 바뀐 만큼 거래비용
+
+# 규칙 5, 6. FRED 데이터: 수익률곡선과 VIX 필터
 import requests, io
-for sid in ("T10Y3M", "VIXCLS"):
-    txt = requests.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}", timeout=60).text
+for sid in ("T10Y3M", "VIXCLS"):              # 10년-3개월 금리차, VIX 공포지수
+    txt = requests.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}", timeout=60).text   # CSV 다운로드
     s = pd.read_csv(io.StringIO(txt), parse_dates=[0], index_col=0).iloc[:, 0]
-    s = pd.to_numeric(s, errors="coerce").dropna()
-    m = s.resample("ME").last()
-    m.index = m.index.to_period("M")
+    s = pd.to_numeric(s, errors="coerce").dropna()    # 빈 값(".") 제거
+    m = s.resample("ME").last()                       # 일별 -> 월말 값
+    m.index = m.index.to_period("M")                  # 날짜 형식을 수익률 시리즈와 맞춤
     if sid == "T10Y3M":
+        # 규칙 5. 수익률곡선: 금리차 > 0 (정상)이면 주식, 역전되면 현금
         timing((m > 0).shift(1), "Yield curve: stocks only if 10y-3m spread > 0", "timing")
     else:
+        # 규칙 6a. VIX가 12개월 평균보다 낮으면 주식
         timing((m < m.rolling(12).mean()).shift(1), "VIX filter: stocks if VIX below its 12-month average", "timing")
+        # 규칙 6b. VIX가 30 미만이면 주식
         timing((m < 30).shift(1), "VIX filter: stocks if VIX below 30", "timing")
 
 # ---------------------------------------------------------------- Family 4: factor mix + trend filter

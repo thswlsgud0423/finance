@@ -6,3 +6,4 @@ cache/
 output/
 sims_demo.csv
 .env
+strategies/notebooks/combined.ipynb
