@@ -31,7 +31,7 @@ a much smaller drawdown** (trend-filtered, levered stock + Treasury mix).
 
 ## All strategies tested, by name
 
-`*` = rough proxy. "Script" is the file in this folder (or `fed/`) that tests it. Verdict = against the S&P 500 / market, net of costs.
+`*` = rough proxy. "Script" is the file in this folder that tests it. Verdict = against the S&P 500 / market, net of costs.
 
 **Factor tilts** (Ken French paper portfolios, 1963-2026)
 
@@ -88,14 +88,14 @@ a much smaller drawdown** (trend-filtered, levered stock + Treasury mix).
 | Levered stock + Treasury trend (A) | Trend filter, lever to market-like risk | `batch09` | 28 of 96 beat the S&P 500, all before 2012 |
 | Blends of A-E | Equal-weight mixes of the best ideas | `batch10` | A + C +1.7/yr, Sharpe 0.84, drawdown -25% |
 
-**Fed and index ideas** (`fed/` and scratch tests)
+**Interest-rate and index ideas** (scratch tests)
 
 | Strategy | Idea | Verdict |
 |---|---|---|
 | Easing vs tightening timing | Hold stocks only in rate-cut or rate-hike periods | none beat the S&P 500 |
 | Rate-sensitive industries | Long those that rise with rates, short the rest | -2.6%/yr |
 | Banks and insurers vs large caps | Switch by rate direction | about the same as the S&P 500 |
-| After the first rate cut, and surprise drift | Buy after the first cut or a surprise | no reliable edge (see `fed/README.md`) |
+| After the first rate cut, and surprise drift | Buy after the first cut or a surprise | no reliable edge |
 | S&P 500 additions held until removal | Buy new members | no edge net of costs |
 | Long-surviving S&P 500 members | Keep stocks that stay a long time | no edge |
 | Buffett-style quality | Profitable, stable firms | no edge |

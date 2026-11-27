@@ -1,13 +1,11 @@
 # Finance projects
 
-Small replication-style projects on how information reaches stock prices.
+Small replication-style projects: does filing text move stock prices, and can known strategies beat the S&P 500?
 
 | Phase | Folder | Question | Status |
 |---|---|---|---|
 | 1 | [`lazy_prices/`](lazy_prices/README.md) | Do companies that rewrite their filings earn worse returns afterwards? | done: **not supported** in our data |
-| 2 | [`news/`](news/README.md) | How do recent good or bad news really affect stock prices? | built and run on 10 tech stocks (1 year): negative-news effect on days 0-1 fades once earnings days are removed |
-| 3 | [`fed/`](fed/README.md) | Do stocks react to the Fed's decision or to the surprise? | the futures-based surprise explains the S&P 500's 30-minute reaction (t = -6.4), the rate change itself does not; the effect is weaker when unemployment is high |
-| 4 | [`strategies/`](strategies/README.md) | Can well-known strategies beat the S&P 500? | about 1,500 variants tested: none reliably beat it on return; trend + bond mixes give similar return with a much smaller drawdown |
+| 2 | [`strategies/`](strategies/README.md) | Can well-known strategies beat the S&P 500? | about 1,500 variants tested: none reliably beat it on return; trend + bond mixes give similar return with a much smaller drawdown |
 
 ## Phase 1 summary: Lazy Prices
 
@@ -41,11 +39,9 @@ mostly in the first 6 months). In insurance & banks we found no reliable negativ
 
 ```
 lazy_prices/   SEC filings -> similarity -> portfolios and tests
-news/          news -> negativity score -> event study (built, run on 10 stocks)
-fed/           Fed decisions vs surprises vs S&P 500 (backbone)
-strategies/    strategy search vs the S&P 500 (batch01-11 scripts)
+strategies/    strategy search vs the S&P 500 (batch01-12 scripts)
 ```
 
 Each folder has its own README with method, results and run commands. Run commands from this folder, for example
-`python -m lazy_prices.lazy_prices_test --offline` or `python -m news.news_test`.
+`python -m lazy_prices.lazy_prices_test --offline`.
 Downloads and charts go to each folder's git-ignored `cache/` and `output/`.
