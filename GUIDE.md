@@ -76,9 +76,9 @@
 
 ## 5-3 거래비용
 - 문제: Sector Monthly 는 매달 5개 중 일부를 바꿈. 바꿀 때마다 수수료 + 호가 차이가 듦
-- [ ] 회전율(turnover) = 이번 달에 바꾼 비중. `held.diff().abs().sum(axis=1) / 2 / 5`
+- [x] 회전율(turnover) = 이번 달에 바꾼 비중. `held.diff().abs().sum(axis=1) / 2 / 5`
   - 예: 5개 중 1개 교체 -> 0.2
-- [ ] 비용 차감: `ret_net = ret - turnover * cost`  (cost = 0.001 = 0.1% 로 시작, 0.005 도 해보기)
+- [x] 비용 차감: `ret_net = ret - turnover * cost`  (cost = 0.001 = 0.1% 로 시작, 0.005 도 해보기)
 - 확인: 월 평균 회전율 약 0.28 (연 3.3번 전체를 갈아치우는 셈)
 - [ ] Sector Yearly, Trend 도 같은 방법 (Trend 는 끝: 0.03% 8.17%, 0.1% 8.06%, 0.5% 7.45%, 1% 6.69% / Trend 주식<->국채 바꾼 달만 회전율 1)
 - 질문: 비용이 얼마일 때 Sector Monthly 가 S&P 500 보다 못해지나? (손익분기 비용)
@@ -104,42 +104,42 @@
 - SPY 자신의 배당은 SPY 에 재투자 (두 경우 똑같이) -> 그래서 SPY 는 배당 포함 가격을 쓴다
 
 ## 1 데이터 세 가지
-- [ ] `schd_price = yf.download("SCHD", start="2011-10-01", auto_adjust=False)['Close'].squeeze()`
+- [x] `schd_price = yf.download("SCHD", start="2011-10-01", auto_adjust=False)['Close'].squeeze()`
   - 왜 False: True 면 배당이 SCHD 에 다시 들어간 것처럼 계산된 가격. 우리는 배당을 **빼서 SPY 로 옮기니까** 배당이 안 들어간 가격이 필요
-- [ ] `schd_div = yf.Ticker("SCHD").dividends` -> 날짜별 주당 배당금 (분기마다 한 번)
+- [x] `schd_div = yf.Ticker("SCHD").dividends` -> 날짜별 주당 배당금 (분기마다 한 번)
   - 날짜에 시간대(뉴욕)가 붙어 있어 가격과 안 맞음 -> `schd_div.index = schd_div.index.tz_localize(None)`
-- [ ] `spy`: 위와 같은데 `"SPY"`, `auto_adjust=True` (배당 재투자 포함)
+- [x] `spy`: 위와 같은데 `"SPY"`, `auto_adjust=True` (배당 재투자 포함)
 - 확인 (주식 분할): SCHD 는 2024-10 에 1주를 3주로 나눔. 가격과 배당이 둘 다 분할 기준으로 맞춰져 있어야 함
   - `print(schd_price.loc["2024-10-08":"2024-10-14"])` -> 약 28 (84 면 안 맞춰진 것)
   - `print(schd_div.loc["2024"])` -> 한 번에 약 0.25 ~ 0.27
   - 배당률: `schd_div.loc["2023"].sum() / schd_price.loc["2023"].mean()` -> 약 3.6%
 
 ## 2 월말로 맞추기
-- [ ] 가격 두 개: `.resample('ME').last().iloc[:-1]` (지금까지와 같음, `iloc[:-1]` 은 안 끝난 이번 달 빼기)
-- [ ] 배당: `.resample('ME').sum()` -> 그달에 받은 배당 합계 (가격은 마지막 값, 배당은 합계인 이유를 생각해 보기)
-- [ ] `.reindex(price_m.index, fill_value=0)` -> 배당 없는 달도 줄을 만들고 0 (안 하면 1년에 4줄뿐이라 가격과 안 맞음)
-- [ ] 셋 다 `.loc["2011-11":]`
+- [x] 가격 두 개: `.resample('ME').last().iloc[:-1]` (지금까지와 같음, `iloc[:-1]` 은 안 끝난 이번 달 빼기)
+- [x] 배당: `.resample('ME').sum()` -> 그달에 받은 배당 합계 (가격은 마지막 값, 배당은 합계인 이유를 생각해 보기)
+- [x] `.reindex(price_m.index, fill_value=0)` -> 배당 없는 달도 줄을 만들고 0 (안 하면 1년에 4줄뿐이라 가격과 안 맞음)
+- [x] 셋 다 `.loc["2011-11":]`
 - 확인: 첫 날짜 2011-11-30, 약 181개월 (2026-11 까지)
 
 ## 3 반반 포트폴리오 (핵심)
 기억할 것은 숫자 두 개뿐: **SCHD 몇 주, SPY 몇 주**. 평가액은 매달 주 수 × 가격.
-- [ ] 처음: `schd_shares = 5000 / schd_price_m.iloc[0]`, `spy_shares = 5000 / spy_m.iloc[0]`
-- [ ] `values = [10000]` (첫 달 평가액)
-- [ ] `for t in range(1, len(spy_m)):` 안에서 매달
+- [x] 처음: `schd_shares = 5000 / schd_price_m.iloc[0]`, `spy_shares = 5000 / spy_m.iloc[0]`
+- [x] `values = [10000]` (첫 달 평가액)
+- [x] `for t in range(1, len(spy_m)):` 안에서 매달
   1. 배당 현금 = SCHD 주 수 × 그달 주당 배당 (`schd_div_m.iloc[t]`)
   2. 그 현금으로 SPY 를 더 삼: `spy_shares += 현금 / spy_m.iloc[t]`
   3. 평가액 = SCHD 주 수 × SCHD 가격 + SPY 주 수 × SPY 가격 -> `values.append(...)`
-- [ ] `mix = pd.Series(values, index=spy_m.index)`
+- [x] `mix = pd.Series(values, index=spy_m.index)`
 - 왜 SCHD 주 수는 안 바뀌나: 배당을 SCHD 에 다시 넣지 않으니까
 - 왜 for 문: 이번 달 SPY 주 수가 지난달 주 수에 달려 있어서 한 줄로 쓰기 어렵다 (쓸 수는 있지만 for 가 읽기 쉬움)
 
 ## 4 S&P 500 100%
-- [ ] `spy100 = 10000 * spy_m / spy_m.iloc[0]` (가격이 몇 배 됐나 × 10000)
+- [x] `spy100 = 10000 * spy_m / spy_m.iloc[0]` (가격이 몇 배 됐나 × 10000)
 
 ## 5 지표
-- [ ] 평가액을 수익률로: `ret = mix.pct_change().dropna()` (spy100 도 똑같이)
-- [ ] 그다음은 지금까지와 같은 공식: CAGR, 변동성, 최대낙폭 (Sharpe 는 선택, trend.py 의 rf 쓰기)
-- [ ] 마지막 평가액도 출력: `mix.iloc[-1]`
+- [x] 평가액을 수익률로: `ret = mix.pct_change().dropna()` (spy100 도 똑같이)
+- [x] 그다음은 지금까지와 같은 공식: CAGR, 변동성, 최대낙폭 (Sharpe 는 선택, trend.py 의 rf 쓰기)
+- [x] 마지막 평가액도 출력: `mix.iloc[-1]`
 - 확인 (2011-11 ~ 2026-11, 실행 날짜에 따라 조금 다름)
 
 | | 마지막 평가액 | CAGR | 변동성 | 최대낙폭 |
@@ -148,8 +148,8 @@
 | S&P 500 100% | 약 $76,100 | 약 14.5% | 약 13.9% | 약 -24% |
 
 ## 6 CSV
-- [ ] `pd.DataFrame({'mix': mix, 'spy': spy100})`, 인덱스 이름 `date` -> `output/schd_mix.csv`
-- [ ] Power BI: 꺾은선 하나에 mix, spy 두 줄
+- [x] `pd.DataFrame({'mix': mix, 'spy': spy100})`, 인덱스 이름 `date` -> `output/schd_mix.csv`
+- [ ] Power BI: 꺾은선 하나에 mix, spy 두 줄 (나중에)
 
 ## 질문
 1. 반반이 수익은 낮고 낙폭은 작다. 왜? (SCHD 는 어떤 회사들을 담나, 2012~2026 에 무엇이 많이 올랐나)

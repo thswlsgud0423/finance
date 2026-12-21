@@ -1,10 +1,13 @@
 import pandas as pd
 import numpy as np
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent   # Lazy Prices 폴더 (어디서 실행해도 같은 곳에 저장)
 
 
 url = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/49_Industry_Portfolios_CSV.zip"
 ind = pd.read_csv(url, compression='zip', skiprows=11, nrows=1203, index_col=0)
-ind.to_csv('49_Industry_Portfolios.csv')
+ind.to_csv(ROOT / 'output' / '49_Industry_Portfolios.csv')
 
 
 ind = ind.replace([-99.99, -999], np.nan)
@@ -34,8 +37,18 @@ sharpe = ret.mean() * 12 / vol
 growth = (1 + ret).cumprod()
 drawdown = growth / growth.cummax() - 1
 
+# 거래비용: 1월에만 바꾸니까 회전율은 1월에만 생김
+turnover = held.diff().abs().sum(axis=1) / 2 / 5
+turnover = turnover.loc["2000-02":]
+print(f"월 평균 회전율 {turnover.mean():.3f}, 1년에 {turnover.mean()*12:.2f}번 전체 교체")
+
+for c in [0, 0.0003, 0.001, 0.005, 0.01]:
+    net = ret - turnover * c
+    g = (1 + net).cumprod()
+    print(f"비용 {c:.2%}  CAGR {g.iloc[-1] ** (12 / len(net)) - 1:.2%}")
+
 print(f"CAGR {cagr:.2%} | Vol {vol:.2%} | Sharpe {sharpe:.2f} | MaxDD {drawdown.min():.2%}")
 
 table = pd.DataFrame({'ret': ret, 'growth': growth, 'drawdown': drawdown})
 table.index.name = 'date'
-table.to_csv('output/sector_rotation_yearly.csv')
+table.to_csv(ROOT / 'output' / 'sector_rotation_yearly.csv')
