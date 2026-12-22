@@ -60,7 +60,7 @@
 ## 5-2 Sharpe 는 "초과" 수익으로
 - 정의: Sharpe = (수익률 - RF) 의 평균 * 12 / 변동성
 - 이유: 아무 위험 없이도 RF 는 받을 수 있으니, 위험을 진 대가는 그 위의 부분뿐
-- [ ] 모든 스크립트에서 `excess = ret - rf.reindex(ret.index)` 후 Sharpe 다시 계산
+- [x] 모든 스크립트에서 `excess = ret - rf.reindex(ret.index)` 후 Sharpe 다시 계산 (combine.py 한 곳에서 함, all_strategies.csv 에 rf, excess 열)
 - 확인 (2000-02 ~ 2026-09):
 
 | 전략 | RF=0 | RF 빼고 |
