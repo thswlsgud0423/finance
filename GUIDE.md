@@ -157,3 +157,26 @@
 3. 배당을 **어디에** 넣느냐가 차이를 만드나? 비교: 반반인데 배당은 각자 자기에게 재투자 (SCHD 도 `auto_adjust=True`, 그러면 for 문 없이 4단계처럼 두 줄)
 4. 세금: 한국 투자자는 미국 배당에서 15% 를 떼임. 배당 현금에 `* 0.85` 를 하면? 그런데 SPY 쪽 배당은 `auto_adjust=True` 안에 세전으로 들어가 있다. 공정한 비교인가?
 5. (확장) 매년 12월 말에 다시 50:50 으로 맞추면?
+
+---
+
+# 6단계 Lazy Prices 본론
+
+논문: Cohen, Malloy, Nguyen (2020) "Lazy Prices", Journal of Finance
+주장: 10-K 를 작년과 많이 바꾼 회사는 그 뒤 주가가 나쁘다 (투자자가 바뀐 걸 늦게 알아채서)
+파일: `Lazy_Prices.py`. 설치할 것 없음 (requests, bs4, sklearn 이미 있음)
+
+## 6-1 회사 하나: Apple 10-K 두 해 비교
+- [ ] ① 공시 목록 받기: `https://data.sec.gov/submissions/CIK0000320193.json` (CIK = SEC 회사 번호, 10자리로 0 채움)
+  - SEC 규칙: `headers={"User-Agent": "이름 이메일"}` 필수 (본인 것), 1초에 10번 이하
+  - `pd.DataFrame(j['filings']['recent'])` -> `form == '10-K'` 만
+  - 확인: 맨 위가 2026-11-03, `aapl-20260926.htm`
+- [ ] ② 보고서 받기: `https://www.sec.gov/Archives/edgar/data/{cik}/{accessionNumber 에서 - 뺀 것}/{primaryDocument}`
+  - `BeautifulSoup(html, 'html.parser').get_text(" ")` -> 글만
+  - 확인: 2026년 약 3만 6천 단어, 2025년 약 3만 2천 단어
+- [ ] ③ 유사도: `CountVectorizer().fit_transform([올해, 작년])` -> `cosine_similarity`
+  - 확인: 2026 vs 2025 약 0.989, 2025 vs 2024 약 0.988
+- 질문: 거의 1 인데, 이 숫자로 회사끼리 차이를 볼 수 있을까? 어떤 단어들이 숫자를 1 에 가깝게 만드나?
+
+## 6-2 (다음) 여러 해, 여러 회사 -> 유사도 표
+## 6-3 (다음) 유사도 5그룹 -> 수익률 비교
